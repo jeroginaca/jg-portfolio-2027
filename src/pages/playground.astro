@@ -1,0 +1,48 @@
+---
+import { aboutHeading, aboutText } from "@/data/about";
+import Layout from "@/layouts/BaseLayout.astro";
+import HeroHome from "@/components/section/HeroHome.astro";
+import PlaygroundDome from "@/components/content/PlaygroundDome.astro";
+import { projects } from "@/data/projects";
+import danceFrames from "@/assets/images/jero-dance-frames.png";
+import FeedMobile from "@/components/section/FeedMobile.astro";
+import { roles } from "@/data/roles";
+import { cv } from "@/data/cv";
+import { videos } from "@/data/videos";
+import aboutCover from "@/assets/images/about-cover.jpg";
+---
+
+<Layout title="Playground" nav={false} footer={false}>
+  {/* Hero */}
+  <HeroHome
+    mobile={false}
+    name="Jerónimo Ginaca"
+    clock={false}
+    links={[
+      { label: "Roles", href: "/" },
+      { label: "About", href: "/about" },
+      { label: "Playground", href: "/playground", current: true },
+    ]}
+    email="jeroginaca@gmail.com"
+    dancer={danceFrames}
+  >
+    <PlaygroundDome projects={projects} />
+  </HeroHome>
+
+  {/* Mobile feed */}
+  <FeedMobile
+    name="Jerónimo Ginaca"
+    roles={roles.map((role) => ({
+      ...role,
+      page: role.detail === false ? undefined : `/roles/${role.slug}`,
+    }))}
+    heading={aboutHeading}
+    text={aboutText}
+    portrait={aboutCover}
+    portraitAlt="Jerónimo Ginaca"
+    cv={cv}
+    videos={videos}
+    projects={projects}
+    start="playground"
+  />
+</Layout>

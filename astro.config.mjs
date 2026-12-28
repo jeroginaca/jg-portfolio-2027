@@ -13,6 +13,22 @@ export default defineConfig({
   ],
   fonts: [
     {
+      name: "Clash Display",
+      cssVariable: "--font-clash-display",
+      provider: fontProviders.fontshare(),
+      weights: [400, 500],
+      styles: ["normal"],
+      fallbacks: ["system-ui", "sans-serif"],
+    },
+    {
+      name: "Geist",
+      cssVariable: "--font-geist",
+      provider: fontProviders.google(),
+      weights: [300, 400],
+      styles: ["normal"],
+      fallbacks: ["system-ui", "sans-serif"],
+    },
+    {
       name: "Inter",
       cssVariable: "--font-inter",
       provider: fontProviders.local(),

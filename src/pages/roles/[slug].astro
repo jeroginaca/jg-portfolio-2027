@@ -1,0 +1,71 @@
+---
+import Layout from "@/layouts/BaseLayout.astro";
+import HeroHome from "@/components/section/HeroHome.astro";
+import RoleInfo from "@/components/content/RoleInfo.astro";
+import RoleMedia from "@/components/content/RoleMedia.astro";
+import RoleMobile from "@/components/section/RoleMobile.astro";
+import { roles, type Role } from "@/data/roles";
+
+export function getStaticPaths() {
+  return roles
+    .filter((role) => role.detail !== false)
+    .map((role) => ({
+      params: { slug: role.slug },
+      props: { role },
+    }));
+}
+
+const { role } = Astro.props as { role: Role };
+---
+
+<Layout
+  title={role.title}
+  description={`${role.title}${role.company ? ` at ${role.company}` : ""}, ${role.start}–${role.end}.`}
+  nav={false}
+  footer={false}
+>
+  {/* Role */}
+  <HeroHome
+    mobile={false}
+    name="Jerónimo Ginaca"
+    links={[
+      { label: "Roles", href: "/", current: true },
+      { label: "About", href: "/about" },
+      { label: "Playground", href: "/playground" },
+    ]}
+    email="jeroginaca@gmail.com"
+    more={role.href}
+    moreLabel={role.company ?? role.title}
+  >
+    <RoleInfo
+      slot="info"
+      title={role.title}
+      start={role.start}
+      end={role.end}
+      company={role.company}
+      sector={role.sector}
+      points={role.points}
+    />
+    <RoleMedia
+      label={role.title}
+      video={role.video}
+      image={role.image}
+      gallery={role.gallery}
+      tint={role.tint}
+    />
+  </HeroHome>
+
+  {/* Mobile role */}
+  <RoleMobile
+    title={role.title}
+    start={role.start}
+    end={role.end}
+    company={role.company}
+    sector={role.sector}
+    points={role.points}
+    more={role.href}
+    moreLabel={role.company ?? role.title}
+    video={role.video}
+    image={role.image}
+  />
+</Layout>

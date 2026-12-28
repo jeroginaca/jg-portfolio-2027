@@ -1,0 +1,225 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import type { ImageMetadata } from "astro";
+import Img from "@/components/media/Img.astro";
+
+interface Props extends HTMLAttributes<"div"> {
+  /** Set to `false` to omit the component. */
+  render?: boolean;
+  /** Names the media for screen readers, such as the role's title. */
+  label: string;
+  /** Muted loop filling the panel, such as `/videos/affinity-website.mp4` in `public/videos`. Replaces the image grid. */
+  video?: string;
+  /** First, wide image in the grid. */
+  image: ImageMetadata;
+  /** Images after the first. Tiles without an image show as numbered placeholders. */
+  gallery?: { src: ImageMetadata; alt?: string }[];
+  /** Background behind the grid, as a CSS color such as `var(--plum-900)`. */
+  tint?: string;
+}
+
+const {
+  render = true,
+  label,
+  video,
+  image,
+  gallery = [],
+  tint,
+  class: className,
+  style,
+  ...rest
+} = Astro.props;
+
+/* One wide 4:3 tile, then two squares, padded with placeholders to whole rows. */
+const images = [{ src: image, alt: "" }, ...gallery];
+const total = Math.max(6, Math.ceil(images.length / 3) * 3);
+const tiles = Array.from({ length: total }, (_, index) => images[index]);
+---
+
+{render && (
+  <div
+    class:list={["role-media_wrap", className]}
+    role="region"
+    aria-label={`${label} ${video ? "video" : "images"}`}
+    style={[tint && `--_tint: ${tint}`, style].filter(Boolean).join("; ")}
+    data-video={video ? "" : undefined}
+    {...rest}
+  >
+    {video ? (
+      <video
+        class="role-media_video"
+        src={video}
+        autoplay
+        muted
+        loop
+        playsinline
+        aria-hidden="true"
+      />
+    ) : (
+      <div class="role-media_scroll">
+        <ul class="role-media_list" role="list">
+          {tiles.map((tile, index) => (
+            <li class="role-media_tile" data-in={index === 0 ? "" : undefined}>
+              <div class="role-media_frame" data-empty={tile ? undefined : ""}>
+                {tile ? (
+                  <div class="role-media_image">
+                    <Img
+                      src={tile.src}
+                      alt={tile.alt}
+                      fill
+                      loading={index < 3 ? "eager" : "lazy"}
+                    />
+                  </div>
+                ) : (
+                  <span class="role-media_label text-style-small">
+                    Image {String(index + 1).padStart(2, "0")}
+                  </span>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )}
+  </div>
+)}
+
+<script>
+  // Tiles unmask as they scroll into view; the first ones wait for the
+  // page transition's morph to settle.
+  const FIRST_DELAY = 450; // ms
+  const STAGGER = 90; // ms between tiles revealed together
+
+  document
+    .querySelectorAll<HTMLElement>(".role-media_wrap:not([data-video])")
+    .forEach((wrap) => {
+      const loaded = performance.now();
+      const observer = new IntersectionObserver(
+        (entries) => {
+          const base = performance.now() - loaded < 400 ? FIRST_DELAY : 0;
+          entries
+            .filter((entry) => entry.isIntersecting)
+            .forEach((entry, order) => {
+              const tile = entry.target as HTMLElement;
+              tile.style.setProperty("--_delay", `${base + order * STAGGER}ms`);
+              tile.setAttribute("data-in", "");
+              observer.unobserve(tile);
+            });
+        },
+        { root: wrap.querySelector(".role-media_scroll"), threshold: 0.15 },
+      );
+      wrap
+        .querySelectorAll<HTMLElement>(".role-media_tile:not([data-in])")
+        .forEach((tile) => observer.observe(tile));
+    });
+</script>
+
+<style is:global>
+  @layer components {
+    .role-media_wrap {
+      --_ease: cubic-bezier(0.16, 1, 0.3, 1);
+      position: relative;
+      flex-grow: 1;
+      min-height: 0;
+      background-color: var(--_tint, var(--background));
+      /* Short shade so the top bar reads over any footage */
+      &[data-video]::after {
+        content: "";
+        position: absolute;
+        inset: 0 0 auto;
+        height: calc(var(--space-8) * 3);
+        background-image: linear-gradient(
+          to bottom,
+          color-mix(in srgb, var(--background) 75%, transparent),
+          transparent
+        );
+        pointer-events: none;
+      }
+    }
+    .role-media_scroll {
+      position: absolute;
+      inset: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: none;
+      /* Clears the top bar, which sits over the panel, and fades tiles out under it */
+      --_bar: calc(var(--space-3) * 2 + 1.2em);
+      padding: calc(var(--_bar) + var(--space-3)) var(--space-3) var(--space-3);
+      mask-image: linear-gradient(
+        to bottom,
+        transparent var(--_bar),
+        currentcolor calc(var(--_bar) + var(--space-3))
+      );
+    }
+    .role-media_video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      view-transition-name: hero-media;
+    }
+
+    /* Grid: one wide 4:3 tile, then two squares, repeating */
+    .role-media_list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-2);
+      padding: 0;
+      list-style: none;
+    }
+    .role-media_tile {
+      position: relative;
+      aspect-ratio: 1;
+      &:nth-child(3n + 1) {
+        grid-column: 1 / -1;
+        aspect-ratio: 4 / 3;
+      }
+      &:first-child {
+        view-transition-name: hero-media;
+      }
+    }
+    .role-media_frame {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      border-radius: var(--radius-small);
+      background-color: color-mix(in lab, var(--text) 6%, transparent);
+      overflow: clip;
+      &[data-empty] {
+        outline: var(--border-width) dashed var(--border);
+        outline-offset: calc(var(--border-width) * -1);
+      }
+    }
+    /* `scale` runs the entrance, `transform` the hover, so neither waits on the other */
+    .role-media_image {
+      position: absolute;
+      inset: 0;
+      transition: transform 1200ms var(--_ease);
+      .role-media_tile:hover & {
+        transform: scale(1.04);
+      }
+    }
+    .role-media_label {
+      color: var(--text-2);
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .role-media_frame {
+        transition: clip-path 1200ms cubic-bezier(0.76, 0, 0.24, 1)
+          var(--_delay, 0ms);
+        .role-media_tile:not([data-in]) > & {
+          clip-path: inset(100% 0 0 0 round var(--radius-small));
+        }
+      }
+      .role-media_image {
+        transition:
+          scale 1600ms var(--_ease) var(--_delay, 0ms),
+          transform 1200ms var(--_ease);
+        .role-media_tile:not([data-in]) & {
+          scale: 1.3;
+        }
+      }
+    }
+  }
+</style>

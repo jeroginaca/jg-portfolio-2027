@@ -15,11 +15,17 @@ type Props = SeoProps & {
    * `paddingTop="navoverlap"` to clear the bar.
    */
   navOverlap?: boolean;
+  /** Set to `false` to omit the site nav. */
+  nav?: boolean;
+  /** Set to `false` to omit the site footer. */
+  footer?: boolean;
 };
 
 const {
   theme = "inherit",
   navOverlap = false,
+  nav = true,
+  footer = true,
   schemaType = "WebPage",
   ...seo
 } = Astro.props;
@@ -33,10 +39,10 @@ const {
   </head>
   <body>
     <SkipLink />
-    <Nav navOverlap={navOverlap} />
+    <Nav render={nav} navOverlap={navOverlap} />
     <main id="main" tabindex="-1">
       <slot />
     </main>
-    <Footer />
+    <Footer render={footer} />
   </body>
 </html>

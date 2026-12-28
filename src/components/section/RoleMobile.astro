@@ -1,0 +1,288 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import type { ImageMetadata } from "astro";
+import Img from "@/components/media/Img.astro";
+import ArrowDiagonal from "@/assets/icons/arrow-diagonal.svg";
+
+interface Props extends HTMLAttributes<"section"> {
+  /** Set to `false` to omit the component. */
+  render?: boolean;
+  /** Role name, the page's main heading. */
+  title: string;
+  /** First year, before the dash. */
+  start: string;
+  /** Last year or `Present`, after the dash. */
+  end: string;
+  /** Company name under the title. */
+  company?: string;
+  /** What the company does, in the lighter text style under its name. */
+  sector?: string;
+  /** What the role involved, one line each, under the media. */
+  points?: string[];
+  /** Muted loop under the company, shown at its own aspect ratio, such as `/videos/affinity-website.mp4` in `public/videos`. Replaces the image. */
+  video?: string;
+  /** Shown under the company when there is no video. */
+  image: ImageMetadata;
+  /** Destination of "See more", such as a company site. Opens in a new tab. */
+  more?: string;
+  /** What "See more" is about, for screen readers, such as `Affinity`. */
+  moreLabel?: string;
+  /** Where "Back" goes. */
+  back?: string;
+}
+
+const {
+  render = true,
+  title,
+  start,
+  end,
+  company,
+  sector,
+  points = [],
+  video,
+  image,
+  more,
+  moreLabel,
+  back = "/",
+  class: className,
+  ...rest
+} = Astro.props;
+---
+
+{render && title && (
+  <section class:list={["role-mobile_wrap", className]} {...rest}>
+    <div class="role-mobile_card theme-light">
+      <a class="role-mobile_back text-style-small" href={back} style="--_r: 0">
+        <svg
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentcolor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M10 3 5 8l5 5" />
+        </svg>
+        Back
+      </a>
+
+      <div class="role-mobile_head">
+        <p class="role-mobile_dates text-style-small" style="--_r: 1">
+          {start} - {end}
+        </p>
+        <h1 class="role-mobile_title text-style-h2" style="--_r: 2">
+          {title}
+        </h1>
+        {company && (
+          <div class="role-mobile_company" style="--_r: 3">
+            <p class="text-style-large">{company}</p>
+            {sector && (
+              <p class="role-mobile_sector text-style-small">{sector}</p>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div
+        class="role-mobile_media"
+        style={`--_r: 4; --_ratio: ${video ? 1 : image.width / image.height}`}
+      >
+        {video ? (
+          <video
+            class="role-mobile_video"
+            src={video}
+            autoplay
+            muted
+            loop
+            playsinline
+            aria-hidden="true"
+          />
+        ) : (
+          <Img src={image} />
+        )}
+      </div>
+
+      {points.length > 0 && (
+        <ul class="role-mobile_points">
+          {points.map((point, index) => (
+            <li class="role-mobile_point" style={`--_r: ${5 + index}`}>
+              {point}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {more && (
+        <a
+          class="role-mobile_more text-style-small"
+          href={more}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`See more about ${moreLabel ?? title} (opens in a new tab)`}
+          style={`--_r: ${5 + points.length}`}
+        >
+          See more
+          <ArrowDiagonal aria-hidden="true" />
+        </a>
+      )}
+    </div>
+  </section>
+)}
+
+<style is:global>
+  @layer components {
+    .role-mobile_wrap {
+      --_ease: cubic-bezier(0.16, 1, 0.3, 1);
+      height: 100svh;
+      padding: round(var(--space-1), 1px);
+      overflow: clip;
+      letter-spacing: var(--letter-spacing-snug);
+      & :is(p, a, span, h1, li) {
+        letter-spacing: inherit;
+      }
+      @media (width >= 64rem) {
+        display: none;
+      }
+    }
+    .role-mobile_card {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-5);
+      height: 100%;
+      padding: var(--space-4) var(--space-3);
+      border-radius: var(--radius-small);
+      background-color: var(--background-2);
+      color: var(--text);
+    }
+    .role-mobile_back {
+      display: flex;
+      align-items: center;
+      gap: 0.25em;
+      align-self: start;
+      line-height: var(--line-height-compact);
+      & svg {
+        width: 1em;
+        height: 1em;
+      }
+    }
+
+    /* Heading */
+    .role-mobile_head {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+      margin-top: var(--space-4);
+      & > p,
+      & > h1 {
+        margin: 0;
+      }
+    }
+    .role-mobile_dates {
+      line-height: var(--line-height-compact);
+    }
+    .role-mobile_title {
+      font-weight: var(--primary-medium);
+      line-height: var(--line-height-tight);
+      text-wrap: wrap;
+    }
+    .role-mobile_company {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-1);
+      margin-top: var(--space-2);
+      line-height: var(--line-height-compact);
+      & > p {
+        margin: 0;
+      }
+    }
+    .role-mobile_sector {
+      color: var(--text-2);
+    }
+
+    /* Media: as tall as its own aspect ratio allows, shrinking only when the
+       screen runs short. Spare room goes above "See more" instead. */
+    .role-mobile_media {
+      flex: 0 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      & > * {
+        display: block;
+        flex: 0 1 auto;
+        width: 100%;
+        height: auto;
+        min-height: 0;
+        aspect-ratio: var(--_ratio, 1);
+        object-fit: contain;
+        object-position: left center;
+      }
+    }
+
+    /* Points */
+    .role-mobile_points {
+      display: flex;
+      flex-direction: column;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .role-mobile_point {
+      padding-block: var(--space-3);
+      line-height: var(--line-height-medium);
+      text-wrap: pretty;
+      & + & {
+        border-top: var(--border-width) solid var(--border);
+      }
+      &:first-child {
+        padding-top: 0;
+      }
+      &:last-child {
+        padding-bottom: 0;
+      }
+    }
+    .role-mobile_more {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      gap: var(--space-1);
+      align-self: start;
+      line-height: var(--line-height-compact);
+      & svg {
+        width: 0.75em;
+        height: 0.75em;
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .role-mobile_card [style*="--_r"] {
+        animation: role-mobile-rise 1000ms var(--_ease) both;
+        animation-delay: calc(250ms + var(--_r, 0) * 70ms);
+      }
+    }
+    @keyframes role-mobile-rise {
+      from {
+        opacity: 0;
+        translate: 0 1.25rem;
+        filter: blur(0.375rem);
+      }
+    }
+  }
+</style>
+
+<script>
+  /* The video holds its own aspect ratio once its size is known */
+  document
+    .querySelectorAll<HTMLVideoElement>(".role-mobile_video")
+    .forEach((video) => {
+      const fit = () => {
+        if (!video.videoWidth || !video.videoHeight) return;
+        video.parentElement?.style.setProperty(
+          "--_ratio",
+          String(video.videoWidth / video.videoHeight),
+        );
+      };
+      if (video.readyState >= 1) fit();
+      video.addEventListener("loadedmetadata", fit);
+    });
+</script>

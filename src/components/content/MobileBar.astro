@@ -1,0 +1,393 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+type Section = "roles" | "about" | "playground";
+
+interface Props extends HTMLAttributes<"div"> {
+  /** Set to `false` to omit the component. */
+  render?: boolean;
+  /** Name in the top bar and the menu. */
+  name: string;
+  /** Line under the name in the menu, such as the current role. */
+  subtitle?: string;
+  /** Menu link marked as the current page. */
+  current?: Section;
+}
+
+const {
+  render = true,
+  name,
+  subtitle,
+  current,
+  class: className,
+  ...rest
+} = Astro.props;
+
+const links: { label: string; href: string; section: Section }[] = [
+  { label: "Roles", href: "/", section: "roles" },
+  { label: "About", href: "/about", section: "about" },
+  { label: "Playground", href: "/playground", section: "playground" },
+];
+
+/* The menu's name rises in word by word */
+const words = name.split(" ");
+---
+
+{render && name && (
+  <div class:list={["mobile-bar_wrap", className]} {...rest}>
+    <header class="mobile-bar_bar">
+      <a class="mobile-bar_name text-style-h4" href="/" data-section="roles">
+        {name}
+      </a>
+      <button
+        class="mobile-bar_toggle"
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded="false"
+      >
+        <span class="sr-only">Open menu</span>
+        <span class="mobile-bar_lines" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+        </span>
+      </button>
+    </header>
+
+    <dialog class="mobile-bar_menu theme-dark" aria-label="Menu">
+      <span class="mobile-bar_curtain" aria-hidden="true" />
+      <span class="mobile-bar_curtain is-front" aria-hidden="true" />
+      <div class="mobile-bar_menu-head">
+        <p class="mobile-bar_menu-name text-style-display">
+          {words.map((word, index) => (
+            <>
+              <span class="mobile-bar_mask">
+                <span class="mobile-bar_rise" style={`--_i: ${index}`}>
+                  {word}
+                </span>
+              </span>{" "}
+            </>
+          ))}
+        </p>
+        {subtitle && (
+          <p class="text-style-h5">
+            <span class="mobile-bar_mask">
+              <span class="mobile-bar_rise" style={`--_i: ${words.length}`}>
+                {subtitle}
+              </span>
+            </span>
+          </p>
+        )}
+      </div>
+      <button class="mobile-bar_close" type="button">
+        <span class="sr-only">Close menu</span>
+        <span class="mobile-bar_cross" aria-hidden="true">
+          <span />
+          <span />
+        </span>
+      </button>
+      <nav aria-label="Mobile">
+        <ul class="mobile-bar_links">
+          {links.map((link, index) => (
+            <li style={`--_i: ${index + words.length + 1}`}>
+              <a
+                class="mobile-bar_link text-style-h1"
+                href={link.href}
+                data-section={link.section}
+                aria-current={link.section === current ? "page" : undefined}
+              >
+                <span class="mobile-bar_mask">
+                  <span class="mobile-bar_rise">{link.label}</span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </dialog>
+  </div>
+)}
+
+<style is:global>
+  @layer components {
+    /* The bar sits in its parent's layout; the menu is a top-layer dialog */
+    .mobile-bar_wrap {
+      display: contents;
+    }
+    .mobile-bar_bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-1);
+    }
+    .mobile-bar_name {
+      line-height: var(--line-height-tight);
+      text-box: trim-both cap alphabetic;
+    }
+    .mobile-bar_toggle,
+    .mobile-bar_close {
+      display: grid;
+      place-items: center;
+      width: calc(1.5rem + var(--space-2) * 2);
+      height: calc(1.5rem + var(--space-2) * 2);
+      margin-block: calc(var(--space-2) * -1);
+      margin-inline-end: calc(var(--space-2) * -1);
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      cursor: pointer;
+    }
+    .mobile-bar_lines {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      width: 1.5rem;
+      height: 0.8125rem;
+      & > span {
+        height: var(--border-width);
+        border-radius: var(--radius-round);
+        background-color: currentcolor;
+      }
+    }
+
+    /* Menu: a dark curtain drops, the orange one follows, then the type
+       rises out of its masks line by line. Closing runs it backwards: the
+       type lifts away and the curtains roll back up. */
+    .mobile-bar_menu {
+      --_m: 1;
+      --_ease-curtain: cubic-bezier(0.76, 0, 0.24, 1);
+      --_ease-in: cubic-bezier(0.16, 1, 0.3, 1);
+      --_ease-out: cubic-bezier(0.7, 0, 0.84, 0);
+      /* Full screen, edge to edge */
+      position: fixed;
+      inset: 0;
+      width: auto;
+      height: auto;
+      max-width: none;
+      max-height: none;
+      margin: 0;
+      padding: var(--space-4);
+      border: 0;
+      border-radius: 0;
+      background-color: transparent;
+      color: var(--text);
+      letter-spacing: var(--letter-spacing-snug);
+      isolation: isolate;
+      &[open] {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      &::backdrop {
+        background-color: transparent;
+      }
+      & :is(p, a, span) {
+        letter-spacing: inherit;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        --_m: 0;
+      }
+    }
+
+    /* Curtains: the dark one leads in and leaves last */
+    .mobile-bar_curtain {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background-color: var(--background);
+      clip-path: inset(0 0 100% 0);
+      transition: clip-path calc(800ms * var(--_m)) var(--_ease-curtain)
+        calc(380ms * var(--_m));
+      &.is-front {
+        /* stylelint-disable-next-line lumos/theme-color-not-swatch */
+        background-color: var(--primary-500);
+        transition-delay: calc(260ms * var(--_m));
+      }
+      .mobile-bar_menu.is-open & {
+        clip-path: inset(0);
+        transition: clip-path calc(1000ms * var(--_m)) var(--_ease-curtain);
+      }
+      .mobile-bar_menu.is-open &.is-front {
+        transition-delay: calc(110ms * var(--_m));
+      }
+    }
+
+    /* Type rises out of a mask, one line after another */
+    .mobile-bar_mask {
+      display: inline-block;
+      overflow: hidden;
+      vertical-align: top;
+      /* Room for accents and descenders inside the mask */
+      padding-block: 0.1em 0.16em;
+      margin-block: -0.1em -0.16em;
+    }
+    .mobile-bar_rise {
+      display: inline-block;
+      translate: 0 110%;
+      .mobile-bar_menu.is-open & {
+        translate: 0 0;
+        transition: translate calc(1100ms * var(--_m)) var(--_ease-in)
+          calc((480ms + var(--_i, 0) * 70ms) * var(--_m));
+      }
+      .mobile-bar_menu.is-closing & {
+        translate: 0 -110%;
+        transition: translate calc(480ms * var(--_m)) var(--_ease-out)
+          calc(var(--_i, 0) * 25ms * var(--_m));
+      }
+    }
+
+    .mobile-bar_menu-head {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+      padding-right: var(--space-7);
+      & > p {
+        margin: 0;
+        line-height: var(--line-height-tight);
+      }
+    }
+    .mobile-bar_menu-name {
+      text-wrap: wrap;
+    }
+    .mobile-bar_close {
+      position: absolute;
+      top: var(--space-3);
+      right: var(--space-3);
+      margin: 0;
+    }
+
+    /* The cross draws itself in, one stroke after the other */
+    .mobile-bar_cross {
+      position: relative;
+      width: 1.5rem;
+      height: 1.5rem;
+      & > span {
+        position: absolute;
+        top: 50%;
+        left: 0;
+        width: 100%;
+        height: var(--border-width);
+        border-radius: var(--radius-round);
+        background-color: currentcolor;
+        rotate: 45deg;
+        scale: 0 1;
+        transition: scale calc(400ms * var(--_m)) var(--_ease-out);
+        &:last-child {
+          rotate: -45deg;
+        }
+        .mobile-bar_menu.is-open & {
+          scale: 1 1;
+          transition: scale calc(900ms * var(--_m)) var(--_ease-in)
+            calc(700ms * var(--_m));
+        }
+        .mobile-bar_menu.is-open &:last-child {
+          transition-delay: calc(800ms * var(--_m));
+        }
+      }
+    }
+
+    /* Links, each with a rule that draws from the left */
+    .mobile-bar_links {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      & > li {
+        position: relative;
+        padding-bottom: var(--space-4);
+        &::after {
+          content: "";
+          position: absolute;
+          inset: auto 0 0;
+          height: var(--border-width);
+          background-color: color-mix(in lab, currentcolor 50%, transparent);
+          scale: 0 1;
+          transform-origin: right;
+          transition: scale calc(450ms * var(--_m)) var(--_ease-out);
+        }
+        .mobile-bar_menu.is-open &::after {
+          scale: 1 1;
+          transform-origin: left;
+          transition: scale calc(1200ms * var(--_m)) var(--_ease-in)
+            calc((560ms + var(--_i, 0) * 70ms) * var(--_m));
+        }
+      }
+    }
+    .mobile-bar_link {
+      display: block;
+      line-height: var(--line-height-tight);
+      color: color-mix(in lab, currentcolor 50%, transparent);
+      transition: color var(--hover-duration) var(--hover-ease);
+      &[aria-current="page"] {
+        color: var(--text);
+      }
+      & > .mobile-bar_mask {
+        display: block;
+      }
+    }
+  }
+</style>
+
+<script>
+  /* Longest closing step: the curtains finish rolling up */
+  const CLOSE_MS = 1180;
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  document.querySelectorAll<HTMLElement>(".mobile-bar_wrap").forEach((wrap) => {
+    const menu = wrap.querySelector<HTMLDialogElement>(".mobile-bar_menu");
+    const toggle = wrap.querySelector<HTMLButtonElement>(".mobile-bar_toggle");
+    if (!menu || !toggle) return;
+    const close = menu.querySelector<HTMLButtonElement>(".mobile-bar_close");
+    let timer: number | undefined;
+
+    // Put the cross exactly where the hamburger sits, whatever the bar's layout
+    const placeClose = () => {
+      if (!close || !menu.open) return;
+      const from = toggle.getBoundingClientRect();
+      const box = menu.getBoundingClientRect();
+      close.style.top = `${from.top - box.top}px`;
+      close.style.left = `${from.left - box.left}px`;
+      close.style.right = "auto";
+    };
+
+    const open = () => {
+      window.clearTimeout(timer);
+      menu.classList.remove("is-closing");
+      if (!menu.open) menu.showModal();
+      placeClose();
+      // Commit the closed state first so the reveal transitions run
+      menu.getBoundingClientRect();
+      menu.classList.add("is-open");
+      toggle.setAttribute("aria-expanded", "true");
+    };
+
+    // Play the exit, then close the dialog for real
+    const shut = () => {
+      if (!menu.open || menu.classList.contains("is-closing")) return;
+      menu.classList.remove("is-open");
+      menu.classList.add("is-closing");
+      timer = window.setTimeout(
+        () => menu.close(),
+        reduced.matches ? 0 : CLOSE_MS,
+      );
+    };
+
+    toggle.addEventListener("click", open);
+    close?.addEventListener("click", shut);
+    // Escape, and other components asking the menu to close
+    menu.addEventListener("cancel", (event) => {
+      event.preventDefault();
+      shut();
+    });
+    menu.addEventListener("mobile-bar:close", shut);
+    menu.addEventListener("close", () => {
+      window.clearTimeout(timer);
+      menu.classList.remove("is-open", "is-closing");
+      toggle.setAttribute("aria-expanded", "false");
+    });
+    window.addEventListener("resize", placeClose);
+  });
+</script>

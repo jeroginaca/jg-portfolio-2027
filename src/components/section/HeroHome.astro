@@ -1,0 +1,1978 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import Grid from "@/components/wrapper/Grid.astro";
+import Img from "@/components/media/Img.astro";
+import ArrowDiagonal from "@/assets/icons/arrow-diagonal.svg";
+import { slotContent } from "@/utils/slots";
+
+type NavItem = {
+  label: string;
+  href: string;
+  current?: boolean;
+};
+
+type Role = {
+  label: string;
+  title: string;
+  start: string;
+  end: string;
+  /** Background image shown while this role is active. */
+  image: ImageMetadata;
+  /** Tint over the image, as a CSS color such as `var(--plum-900)`. */
+  tint: string;
+  /** Tint strength, from 0 to 100. */
+  tintOpacity: number;
+  /** Destination of "See more" while this role is active. Opens in a new tab. */
+  href?: string;
+  /** Page with the role's details, opened by clicking anywhere on the panel while the role is active. */
+  page?: string;
+};
+
+interface Props extends HTMLAttributes<"section"> {
+  /** Set to `false` to omit the component. */
+  render?: boolean;
+  /** Name shown at the top of the side panel. */
+  name: string;
+  /** Place shown under the local time. */
+  location?: string;
+  /** Set to `false` to hide the local time (and the place under it). */
+  clock?: boolean;
+  /** IANA time zone for the local time, such as `Europe/Madrid`. */
+  timeZone?: string;
+  /** Links along the top of the main panel. */
+  links?: NavItem[];
+  /** Contact email shown top right. */
+  email?: string;
+  /** Roles in the middle of the main panel, current first. Scrolling the panel loops through them. Ignored when the default slot has content. */
+  roles?: Role[];
+  /** Photo filling the side panel, with the panel's text in white over it. Replaces the dot grid. */
+  photo?: ImageMetadata;
+  /** Label centred at the bottom of the side panel, such as `Swipe`. Replaces the mode switch. Stays in place over a video feed in the `side` slot. */
+  caption?: string;
+  /** Destination of "See more" at the bottom right when the default slot has content, such as a company site. Opens in a new tab. The role wheel sets its own. */
+  more?: string;
+  /** What "See more" is about, for screen readers, such as `Affinity`. */
+  moreLabel?: string;
+  /** How the default slot sits in the main panel: `fill` behind the top bar, edge to edge, or `flow` below it on the off-white panel, with the side panel held in place while the page scrolls. */
+  layout?: "fill" | "flow";
+  /** Grayscale sprite sheet of a dancing figure, drawn in dots on the side panel instead of the plain dot grid. 144×256 frames, 16 per row; 0 background, 85 dark, 170 light, 255 skin. */
+  dancer?: ImageMetadata;
+  /** Set to `false` to hide the hero below the large breakpoint, where a mobile layout such as `FeedMobile` takes over. */
+  mobile?: boolean;
+}
+
+const {
+  render = true,
+  name,
+  roles,
+  photo,
+  caption,
+  more,
+  moreLabel,
+  layout = "fill",
+  dancer,
+  mobile = true,
+  location,
+  clock = true,
+  timeZone = "Europe/Madrid",
+  links = [],
+  email,
+  class: className,
+  ...rest
+} = Astro.props;
+
+const letters = (text: string) =>
+  Array.from(text, (char) => (char === " " ? "\u00a0" : char));
+const moreLetters = letters("See more");
+const modeLetters = letters("Switch mode");
+
+const time = new Intl.DateTimeFormat("en-GB", {
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+  timeZone,
+}).format(new Date());
+
+const content = await slotContent(Astro.slots);
+const side = await slotContent(Astro.slots, "side");
+const info = await slotContent(Astro.slots, "info");
+const media = Boolean(photo || side);
+const hasRoles = !content && Boolean(roles?.length);
+const loops = hasRoles && roles!.length > 1;
+const moreAbout = hasRoles ? roles![0].title : (moreLabel ?? "this");
+---
+
+{render && name && (content || hasRoles) && (
+  <>
+    <section
+      class:list={["hero-home_wrap", !mobile && "is-desktop", className]}
+      {...rest}
+    >
+      <Grid large={12} class="gap-3 flex-grow">
+        <div
+          class:list={["hero-home_side", media && "theme-dark"]}
+          data-dancer={dancer?.src}
+          data-media={media ? "" : undefined}
+        >
+          {side ? (
+            <div class="hero-home_media" set:html={side} />
+          ) : photo ? (
+            <div class="hero-home_media">
+              <Img src={photo} fill loading="eager" fetchPriority="high" />
+            </div>
+          ) : (
+            <canvas class="hero-home_dots" aria-hidden="true" />
+          )}
+          {info ? (
+            <div class="hero-home_info" set:html={info} />
+          ) : (
+            <h1 class="hero-home_name text-style-h5">{name}</h1>
+          )}
+          {clock && !info && (
+            <p class="hero-home_meta text-style-small">
+              <time class="hero-home_clock" data-time-zone={timeZone}>
+                {time}
+              </time>
+              {location && (
+                <>
+                  <br />
+                  {location}
+                </>
+              )}
+            </p>
+          )}
+          {info ? null : caption ? (
+            <p class="hero-home_caption text-style-small">{caption}</p>
+          ) : (
+            <button
+              class="hero-home_mode hero-home_roll text-style-small"
+              type="button"
+              aria-pressed="false"
+            >
+              <span class="sr-only">Switch mode</span>
+              <span class="hero-home_letters" aria-hidden="true">
+                {modeLetters.map((char, index) => (
+                  <span
+                    class="hero-home_letter"
+                    data-char={char}
+                    style={`--_i: ${index}`}
+                    set:text={char}
+                  />
+                ))}
+              </span>
+            </button>
+          )}
+        </div>
+
+        <div
+          class:list={[
+            "hero-home_main",
+            content && layout === "flow" ? "theme-light" : "theme-dark",
+          ]}
+          data-layout={
+            content ? (layout === "flow" ? "flow" : "content") : undefined
+          }
+        >
+          {hasRoles && roles && (
+            <div class="hero-home_visual">
+              <canvas class="hero-home_canvas" aria-hidden="true" />
+              {roles.map((role, index) => (
+                <div
+                  class:list={["hero-home_slide", index === 0 && "is-active"]}
+                  data-index={index}
+                  data-href={role.href}
+                  data-page={role.page}
+                  data-title={role.title}
+                  style={`--_tint: color-mix(in lab, ${role.tint} ${role.tintOpacity}%, transparent)`}
+                >
+                  <Img
+                    src={role.image}
+                    fill
+                    loading={index === 0 ? "eager" : "lazy"}
+                    fetchPriority={index === 0 ? "high" : "auto"}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div class="hero-home_bar text-style-small">
+            {links.length > 0 && (
+              <nav aria-label="Main">
+                <ul class="hero-home_links">
+                  {links.map((link) => (
+                    <li>
+                      <a
+                        class="hero-home_link"
+                        href={link.href}
+                        aria-current={link.current ? "page" : undefined}
+                      >
+                        {link.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            )}
+            {email && (
+              <a class="hero-home_link hero-home_roll" href={`mailto:${email}`}>
+                <span class="sr-only">{email}</span>
+                <span class="hero-home_letters" aria-hidden="true">
+                  {letters(email).map((char, index) => (
+                    <span
+                      class="hero-home_letter"
+                      data-char={char}
+                      style={`--_i: ${index}`}
+                      set:text={char}
+                    />
+                  ))}
+                </span>
+              </a>
+            )}
+          </div>
+
+          {content && <div class="hero-home_content" set:html={content} />}
+
+          {hasRoles && roles && (
+            <>
+              <div
+                class="hero-home_wheel"
+                tabindex={loops ? 0 : undefined}
+                role="region"
+                aria-roledescription={loops ? "carousel" : undefined}
+                aria-label="Roles"
+                data-count={roles.length}
+              >
+                <ul class="hero-home_roles">
+                  {roles.map((role, index) => (
+                    <li
+                      class="hero-home_role"
+                      data-state={index === 0 ? "active" : undefined}
+                    >
+                      <p class="hero-home_label text-style-small">
+                        {role.label}
+                      </p>
+                      <div class="hero-home_role-row text-style-h4">
+                        <span class="hero-home_year">{role.start}</span>
+                        {role.page ? (
+                          <a class="hero-home_title" href={role.page}>
+                            {role.title}
+                          </a>
+                        ) : (
+                          <span class="hero-home_title">{role.title}</span>
+                        )}
+                        <span class="hero-home_year">{role.end}</span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </>
+          )}
+
+          {(hasRoles || more) && (
+            <div class="hero-home_foot text-style-small">
+              <a
+                class="hero-home_link hero-home_more hero-home_roll"
+                href={hasRoles ? roles![0].href : more}
+                hidden={hasRoles ? !roles![0].href : undefined}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`See more about ${moreAbout} (opens in a new tab)`}
+              >
+                <span class="hero-home_letters" aria-hidden="true">
+                  {moreLetters.map((char, index) => (
+                    <span
+                      class="hero-home_letter"
+                      data-char={char}
+                      style={`--_i: ${index}`}
+                      set:text={char}
+                    />
+                  ))}
+                </span>
+                <span
+                  class="hero-home_arrow"
+                  aria-hidden="true"
+                  style={`--_i: ${moreLetters.length}`}
+                >
+                  <ArrowDiagonal />
+                  <ArrowDiagonal />
+                </span>
+              </a>
+            </div>
+          )}
+        </div>
+      </Grid>
+    </section>
+    {/* Restores a saved Switch mode before first paint, so a dark page never flashes light. */}
+    <script is:inline>
+      (() => {
+        const wrap = document.currentScript?.previousElementSibling;
+        const button = wrap?.querySelector(".hero-home_mode");
+        let dark = false;
+        try {
+          dark = localStorage.getItem("hero-home:mode") === "dark";
+        } catch {}
+        if (!wrap || !dark) return;
+        wrap.setAttribute("data-mode", "dark");
+        if (button) {
+          button.setAttribute("aria-pressed", "true");
+          button.closest(".hero-home_side")?.classList.add("theme-dark");
+        }
+        // The playground panel turns light; a flowing page like About turns dark.
+        wrap
+          .querySelector('.hero-home_main[data-layout="content"]')
+          ?.classList.replace("theme-dark", "theme-light");
+        wrap
+          .querySelector('.hero-home_main[data-layout="flow"]')
+          ?.classList.replace("theme-light", "theme-dark");
+      })();
+    </script>
+  </>
+)}
+
+<script>
+  const clocks = document.querySelectorAll<HTMLTimeElement>(".hero-home_clock");
+  const tick = () => {
+    clocks.forEach((clock) => {
+      clock.textContent = new Intl.DateTimeFormat("en-GB", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+        timeZone: clock.dataset.timeZone,
+      }).format(new Date());
+    });
+  };
+  if (clocks.length) {
+    tick();
+    setInterval(tick, 15000);
+  }
+
+  document
+    .querySelectorAll<HTMLButtonElement>(".hero-home_mode")
+    .forEach((button) => {
+      button.addEventListener("click", () => {
+        const dark = button.getAttribute("aria-pressed") !== "true";
+        button.setAttribute("aria-pressed", String(dark));
+        const wrap = button.closest<HTMLElement>(".hero-home_wrap");
+        const side = button.closest<HTMLElement>(".hero-home_side");
+        wrap?.toggleAttribute("data-mode", false);
+        if (dark) wrap?.setAttribute("data-mode", "dark");
+        side?.classList.toggle("theme-dark", dark);
+        // Content panels (the playground) swap the other way: dark becomes
+        // off-white. The role wheel on the home page stays dark.
+        const main = wrap?.querySelector<HTMLElement>(
+          '.hero-home_main[data-layout="content"]',
+        );
+        main?.classList.toggle("theme-dark", !dark);
+        main?.classList.toggle("theme-light", dark);
+        // Bubbles, so content inside the page can follow the mode.
+        side?.dispatchEvent(new Event("hero-home:mode", { bubbles: true }));
+        // Remembered, so other pages with the switch open in the same mode.
+        try {
+          localStorage.setItem("hero-home:mode", dark ? "dark" : "light");
+        } catch {}
+      });
+    });
+  /* Dancing figure in dots, on the side panel when a sprite is given. One
+     10px grid is shared by the background dots and the figure. The cursor
+     lights the background and pushes the figure's dots around like particles
+     in a field: they swirl away, get dragged along by fast moves, heat up
+     towards the accent colour, then spring back into place. */
+  const CONFIG = {
+    frames: 183, // in the sprite sheet
+    frameWidth: 144, // px per frame in the sheet
+    frameHeight: 256,
+    columns: 16, // frames per row in the sheet
+    fps: 12,
+    spacing: 10, // px between dot centres
+    restRadius: 0.8, // px, background dots
+    figureRadius: 1.6, // px, figure dots
+    figureHeight: 1.12, // × panel height, anchored to the bottom, centred
+    // Cursor glow on the background dots: same as the home page's dot grid.
+    glowRadius: 120, // px
+    glowDot: 1.25, // px, dot radius at the glow centre
+    glowOpacity: 0.09, // lit dots go from text colour at this opacity to primary
+    glowFade: 400, // ms, linear fade in/out
+    glowUnder: 0.4, // opacity of the glow on the grid under the figure, seen where its dots are pushed aside
+    follow: 0.15, // glow's cursor smoothing per 60fps frame
+    // Cursor field on the figure's dots.
+    fieldRadius: 80, // px, reach of the cursor
+    push: 1100, // px/s², outward push at the cursor while it rests
+    swirl: 300, // px/s², sideways push, a slight curl around the cursor
+    impact: 12, // how hard a moving cursor throws dots outward (× its speed)
+    scatter: 0.5, // 0..1, how much each dot's throw varies in strength and angle
+    orbit: 1400, // px/s², dots near a resting cursor keep circling, so it never freezes
+    orbitSpeed: 7, // radians per second of that circling
+    drag: 6, // how much fast moves drag dots along (per second)
+    stiffness: 70, // spring pulling each dot home (per second²)
+    damping: 13.5, // friction (per second); with the spring, a quick glide home, no bounce
+    maxOffset: 130, // px, furthest a dot can fly
+    grow: 0.9, // px added to a dot's radius in flight
+    heatAt: 60, // px of flight at which a dot reaches its warmest
+    heat: 0.55, // 0..1, how far towards the accent colour a flying dot warms
+    fadeIn: 400, // ms, canvas fade once the sprite is loaded
+    maxDpr: 2,
+  };
+
+  const startDancer = (
+    side: HTMLElement,
+    canvas: HTMLCanvasElement,
+    context: CanvasRenderingContext2D,
+    src: string,
+  ) => {
+    const C = CONFIG;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const hover = matchMedia("(hover: hover) and (pointer: fine)");
+
+    // Colours from CSS variables (see .hero-home_side[data-dancer]).
+    const probe = document.createElement("canvas").getContext("2d")!;
+    const rgba = (css: string): [number, number, number, number] => {
+      probe.clearRect(0, 0, 1, 1);
+      probe.fillStyle = css || "#000";
+      probe.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = probe.getImageData(0, 0, 1, 1).data;
+      return [r, g, b, a / 255];
+    };
+    const css = ([r, g, b, a]: number[]) => `rgba(${r},${g},${b},${a})`;
+    let colors = { dark: "", light: "", skin: "", dot: "" };
+    // Figure colours by class (1 dark, 2 light, 3 skin) for the heated dots.
+    let classRgba: number[][] = [];
+    let textRgb = [28, 27, 26];
+    let skinRgb = [248, 117, 10];
+    const readColors = () => {
+      const style = getComputedStyle(side);
+      const get = (name: string) => rgba(style.getPropertyValue(name).trim());
+      const dark = get("--_dance-dark");
+      const light = get("--_dance-light");
+      const skin = get("--_dance-skin");
+      const dot = get("--_dance-dot");
+      colors = {
+        dark: css(dark),
+        light: css(light),
+        skin: css(skin),
+        dot: css(dot),
+      };
+      classRgba = [dot, dark, light, skin];
+      textRgb = get("--text").slice(0, 3);
+      skinRgb = skin.slice(0, 3);
+    };
+
+    let W = 0;
+    let H = 0;
+    let frames: Uint8Array | null = null;
+    let frame = 0;
+    let acc = 0;
+    let last = 0;
+    let raf = 0;
+    let visible = true;
+    // vx/vy: cursor velocity (px/s); glow: halo strength (linear fade).
+    const mouse = {
+      x: -1e4,
+      y: -1e4,
+      px: -1e4,
+      py: -1e4,
+      sx: -1e4,
+      sy: -1e4,
+      vx: 0,
+      vy: 0,
+      in: 0,
+      glow: 0,
+    };
+    // Per grid cell: offset from home and velocity.
+    let ox = new Float32Array(0);
+    let oy = new Float32Array(0);
+    let vx = new Float32Array(0);
+    let vy = new Float32Array(0);
+    // Per cell: throw strength and angle, so a burst scatters unevenly.
+    let kick = new Float32Array(0);
+    let turn = new Float32Array(0);
+    let phase = new Float32Array(0);
+    let clock = 0;
+    let moving = false;
+
+    const grid = () => {
+      const S = C.spacing;
+      const cols = Math.ceil(W / S) + 1;
+      const rows = Math.ceil(H / S) + 1;
+      return { S, cols, rows, off: (W - (cols - 1) * S) / 2 };
+    };
+
+    const size = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, C.maxDpr);
+      W = side.clientWidth;
+      H = side.clientHeight;
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const { cols, rows } = grid();
+      const n = cols * rows;
+      if (ox.length !== n) {
+        ox = new Float32Array(n);
+        oy = new Float32Array(n);
+        vx = new Float32Array(n);
+        vy = new Float32Array(n);
+        kick = new Float32Array(n);
+        turn = new Float32Array(n);
+        phase = new Float32Array(n);
+        for (let i = 0; i < n; i++) {
+          kick[i] = 1 + (Math.random() * 2 - 1) * C.scatter;
+          turn[i] = (Math.random() * 2 - 1) * C.scatter * 0.9;
+          phase[i] = Math.random() * Math.PI * 2;
+        }
+      }
+      readColors();
+      draw();
+    };
+
+    // Figure class at a point in frame space: 0 bg, 1 dark, 2 light, 3 skin.
+    const cls = (f: number, u: number, v: number) => {
+      if (!frames || u < 0 || v < 0 || u >= C.frameWidth || v >= C.frameHeight)
+        return 0;
+      return frames[(f * C.frameHeight + (v | 0)) * C.frameWidth + (u | 0)];
+    };
+
+    // One physics step for every cell: cursor field, drag and spring home.
+    const simulate = (dt: number) => {
+      const { S, cols, rows, off } = grid();
+      const m = mouse;
+      const R = C.fieldRadius;
+      const active = m.in > 0;
+      const speed = Math.hypot(m.vx, m.vy);
+      clock += dt;
+      let any = false;
+      let i = 0;
+      for (let r = 0; r < rows; r++) {
+        const y = r * S + S / 2;
+        for (let c = 0; c < cols; c++, i++) {
+          const x = off + c * S;
+          let ax = -C.stiffness * ox[i] - C.damping * vx[i];
+          let ay = -C.stiffness * oy[i] - C.damping * vy[i];
+          if (active) {
+            const dx = x + ox[i] - m.x;
+            const dy = y + oy[i] - m.y;
+            const d = Math.hypot(dx, dy);
+            if (d < R) {
+              const f = (1 - d / R) ** 2;
+              const nx = d > 0.01 ? dx / d : 0;
+              const ny = d > 0.01 ? dy / d : 0;
+              ax += (C.push * nx - C.swirl * ny) * f;
+              ay += (C.push * ny + C.swirl * nx) * f;
+              // Impact: thrown away from the cursor, harder the faster it
+              // moves, each dot at its own strength and slightly off-angle.
+              const hit = C.impact * speed * f * kick[i];
+              const cs = Math.cos(turn[i]);
+              const sn = Math.sin(turn[i]);
+              ax += (nx * cs - ny * sn) * hit;
+              ay += (nx * sn + ny * cs) * hit;
+              // Orbit: each dot circles at its own phase and pace.
+              const a = clock * C.orbitSpeed * kick[i] + phase[i];
+              ax += Math.cos(a) * C.orbit * f;
+              ay += Math.sin(a * 1.3) * C.orbit * f;
+              ax += C.drag * (m.vx - vx[i]) * f;
+              ay += C.drag * (m.vy - vy[i]) * f;
+            }
+          }
+          vx[i] += ax * dt;
+          vy[i] += ay * dt;
+          ox[i] += vx[i] * dt;
+          oy[i] += vy[i] * dt;
+          const o = Math.hypot(ox[i], oy[i]);
+          if (o > C.maxOffset) {
+            ox[i] *= C.maxOffset / o;
+            oy[i] *= C.maxOffset / o;
+          }
+          if (o > 0.05 || Math.abs(vx[i]) + Math.abs(vy[i]) > 0.5) any = true;
+          else ox[i] = oy[i] = vx[i] = vy[i] = 0;
+        }
+      }
+      moving = any;
+    };
+
+    const TAU = Math.PI * 2;
+    const draw = () => {
+      if (!W || !H) return;
+      context.clearRect(0, 0, W, H);
+      const { S, cols, rows, off } = grid();
+      const fh = H * C.figureHeight;
+      const fw = (fh * C.frameWidth) / C.frameHeight;
+      const fx = (W - fw) / 2;
+      const fy = H - fh;
+      const sx = C.frameWidth / fw;
+      const sy = C.frameHeight / fh;
+      const m = mouse;
+      // Same-colour dots share one path; glowing and heated dots go one by one.
+      const paths = [new Path2D(), new Path2D(), new Path2D(), new Path2D()];
+      const lit: number[] = [];
+      const hot: number[] = [];
+      let i = 0;
+      for (let r = 0; r < rows; r++) {
+        const y = r * S + S / 2;
+        for (let c = 0; c < cols; c++, i++) {
+          const x = off + c * S;
+          const k = cls(frame, (x - fx) * sx, (y - fy) * sy);
+          const d = Math.hypot(x - m.sx, y - m.sy);
+          const gl = Math.max(0, 1 - d / C.glowRadius);
+          const g = gl * gl * (3 - 2 * gl) * m.glow;
+          if (k) {
+            // The glow carries on, fainter, on the grid under the figure.
+            if (g > 0.002) lit.push(x, y, g, C.glowUnder);
+            const o = Math.hypot(ox[i], oy[i]);
+            const dx = x + ox[i];
+            const dy = y + oy[i];
+            if (o > 0.5) hot.push(dx, dy, o, k);
+            else {
+              paths[k].moveTo(dx + C.figureRadius, dy);
+              paths[k].arc(dx, dy, C.figureRadius, 0, TAU);
+            }
+          } else {
+            if (g > 0.002) lit.push(x, y, g, 1);
+            else {
+              paths[0].moveTo(x + C.restRadius, y);
+              paths[0].arc(x, y, C.restRadius, 0, TAU);
+            }
+          }
+        }
+      }
+      context.fillStyle = colors.dot;
+      context.fill(paths[0]);
+      for (let j = 0; j < lit.length; j += 4) {
+        const g = lit[j + 2];
+        const [r, gr, b] = textRgb.map((v, n) =>
+          Math.round(v + (skinRgb[n] - v) * g),
+        );
+        const a = (C.glowOpacity + (1 - C.glowOpacity) * g) * lit[j + 3];
+        context.fillStyle = `rgba(${r},${gr},${b},${a})`;
+        context.beginPath();
+        const radius = C.restRadius + (C.glowDot - C.restRadius) * g;
+        context.arc(lit[j], lit[j + 1], radius, 0, TAU);
+        context.fill();
+      }
+      context.fillStyle = colors.dark;
+      context.fill(paths[1]);
+      context.fillStyle = colors.light;
+      context.fill(paths[2]);
+      context.fillStyle = colors.skin;
+      context.fill(paths[3]);
+      // Pushed dots: bigger and warmer the further they've been thrown.
+      for (let j = 0; j < hot.length; j += 4) {
+        const o = hot[j + 2];
+        const base = classRgba[hot[j + 3]];
+        const heat = Math.min(1, o / C.heatAt);
+        const h = heat * heat * (3 - 2 * heat) * C.heat;
+        const [r, g, b] = base.map((v, n) =>
+          Math.round(v + ((skinRgb[n] ?? 1) - v) * h),
+        );
+        const a = base[3] + (1 - base[3]) * h;
+        context.fillStyle = `rgba(${r},${g},${b},${a})`;
+        context.beginPath();
+        const radius =
+          C.figureRadius + C.grow * Math.min(1, (o / C.maxOffset) * 2);
+        context.arc(hot[j], hot[j + 1], radius, 0, TAU);
+        context.fill();
+      }
+    };
+
+    const tick = (t: number) => {
+      raf = 0;
+      if (!visible) {
+        last = 0;
+        return;
+      }
+      const dt = Math.min(0.1, (t - (last || t)) / 1000);
+      last = t;
+      if (!reduced.matches) {
+        acc += dt;
+        const step = 1 / C.fps;
+        while (acc >= step) {
+          acc -= step;
+          frame = (frame + 1) % C.frames;
+        }
+        // Cursor velocity, smoothed so one jumpy event doesn't fling everything.
+        if (dt > 0 && mouse.in) {
+          if (mouse.px < -1e3) {
+            mouse.px = mouse.x;
+            mouse.py = mouse.y;
+          }
+          const k = 1 - Math.pow(0.45, dt * 60);
+          mouse.vx += ((mouse.x - mouse.px) / dt - mouse.vx) * k;
+          mouse.vy += ((mouse.y - mouse.py) / dt - mouse.vy) * k;
+          mouse.px = mouse.x;
+          mouse.py = mouse.y;
+        } else {
+          mouse.vx = mouse.vy = 0;
+        }
+        // Fixed 120Hz steps keep the springs stable at any frame rate.
+        if (mouse.in || moving) {
+          const steps = Math.max(1, Math.ceil(dt * 120));
+          for (let n = 0; n < steps; n++) simulate(dt / steps);
+        }
+        const f = 1 - Math.pow(1 - C.follow, dt * 60);
+        if (mouse.sx < -1e3) {
+          mouse.sx = mouse.x;
+          mouse.sy = mouse.y;
+        }
+        mouse.sx += (mouse.x - mouse.sx) * f;
+        mouse.sy += (mouse.y - mouse.sy) * f;
+        const fade = (dt * 1000) / C.glowFade;
+        mouse.glow = mouse.in
+          ? Math.min(1, mouse.glow + fade)
+          : Math.max(0, mouse.glow - fade);
+      }
+      draw();
+      // Reduced motion: frame 0, drawn once.
+      if (!reduced.matches) raf = requestAnimationFrame(tick);
+    };
+    const play = () => {
+      if (!raf && frames && visible) raf = requestAnimationFrame(tick);
+    };
+
+    // Hover: fine pointers only, and never with reduced motion.
+    const local = (event: PointerEvent) => {
+      const rect = side.getBoundingClientRect();
+      mouse.x = event.clientX - rect.left;
+      mouse.y = event.clientY - rect.top;
+    };
+    side.addEventListener("pointermove", (event) => {
+      if (event.pointerType !== "mouse" || !hover.matches || reduced.matches)
+        return;
+      local(event);
+      mouse.in = 1;
+    });
+    side.addEventListener("pointerleave", () => {
+      mouse.in = 0;
+      mouse.px = mouse.py = -1e4;
+    });
+
+    // Pause when off screen or the tab is hidden.
+    let inView = true;
+    const update = () => {
+      visible = inView && !document.hidden;
+      if (visible) play();
+    };
+    new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      update();
+    }).observe(side);
+    document.addEventListener("visibilitychange", update);
+    reduced.addEventListener("change", () => {
+      frame = 0;
+      mouse.in = mouse.glow = 0;
+      ox.fill(0);
+      oy.fill(0);
+      vx.fill(0);
+      vy.fill(0);
+      draw();
+      play();
+    });
+
+    new ResizeObserver(size).observe(side);
+    side.addEventListener("hero-home:mode", () => {
+      readColors();
+      draw();
+    });
+
+    // Decode the sprite sheet into one class per pixel: round(value / 85).
+    const img = new Image();
+    img.decoding = "async";
+    img.onload = () => {
+      const sheet = document.createElement("canvas");
+      sheet.width = img.width;
+      sheet.height = img.height;
+      const g = sheet.getContext("2d", { willReadFrequently: true })!;
+      g.drawImage(img, 0, 0);
+      const px = g.getImageData(0, 0, img.width, img.height).data;
+      const data = new Uint8Array(C.frames * C.frameWidth * C.frameHeight);
+      for (let f = 0; f < C.frames; f++) {
+        const ox = (f % C.columns) * C.frameWidth;
+        const oy = Math.floor(f / C.columns) * C.frameHeight;
+        for (let y = 0; y < C.frameHeight; y++) {
+          for (let x = 0; x < C.frameWidth; x++) {
+            const value = px[((oy + y) * img.width + ox + x) * 4];
+            data[(f * C.frameHeight + y) * C.frameWidth + x] = Math.round(
+              value / 85,
+            );
+          }
+        }
+      }
+      frames = data;
+      draw();
+      canvas.classList.add("is-ready");
+      play();
+    };
+    img.src = src;
+  };
+
+  // Interactive dot grid behind the side panel.
+  const DOT_SIZE = 1.5; // px, resting diameter
+  const DOT_SIZE_HOVER = 2.5; // px, diameter at the glow centre
+  const DOT_SPACING = 10; // px between dot centres (same grid as the playground figure)
+  const DOT_OPACITY = 0.09; // resting dots: text color at this opacity
+  const GLOW_RADIUS = 120; // px
+  const GLOW_LAG = 0.15; // lerp per 60fps frame
+  const GLOW_FADE = 400; // ms fade in/out
+
+  document.querySelectorAll<HTMLElement>(".hero-home_side").forEach((side) => {
+    const canvas = side.querySelector<HTMLCanvasElement>(".hero-home_dots");
+    const context = canvas?.getContext("2d");
+    if (!canvas || !context || side.hasAttribute("data-dots")) return;
+    side.setAttribute("data-dots", "");
+    if (side.dataset.dancer) {
+      startDancer(side, canvas, context, side.dataset.dancer);
+      return;
+    }
+
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const hover = matchMedia("(hover: hover) and (pointer: fine)");
+    const rgb = (css: string) => {
+      context.fillStyle = "#000";
+      context.fillStyle = css;
+      const value = context.fillStyle;
+      if (value.startsWith("#")) {
+        const n = parseInt(value.slice(1), 16);
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      }
+      return (value.match(/[\d.]+/g) || ["0", "0", "0"])
+        .slice(0, 3)
+        .map(Number);
+    };
+    let text = [0, 0, 0];
+    let primary = [248, 117, 10];
+    const readColors = () => {
+      const style = getComputedStyle(side);
+      text = rgb(style.getPropertyValue("--text").trim() || style.color);
+      primary = rgb(
+        style.getPropertyValue("--primary-500").trim() || "#f8750a",
+      );
+    };
+
+    let width = 0;
+    let height = 0;
+    const target = { x: 0, y: 0 };
+    const glow = { x: 0, y: 0, alpha: 0, goal: 0 };
+    let frame = 0;
+    let last = 0;
+
+    const draw = () => {
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      context.clearRect(0, 0, width, height);
+      const startX = ((width % DOT_SPACING) + DOT_SPACING) / 2;
+      const startY = ((height % DOT_SPACING) + DOT_SPACING) / 2;
+      const lit: [number, number, number][] = [];
+
+      context.fillStyle = `rgba(${text.join(",")},${DOT_OPACITY})`;
+      context.beginPath();
+      for (let y = startY; y < height; y += DOT_SPACING) {
+        for (let x = startX; x < width; x += DOT_SPACING) {
+          if (glow.alpha > 0) {
+            const d = Math.hypot(x - glow.x, y - glow.y);
+            if (d < GLOW_RADIUS) {
+              const f = 1 - d / GLOW_RADIUS;
+              lit.push([x, y, f * f * (3 - 2 * f) * glow.alpha]);
+              continue;
+            }
+          }
+          context.moveTo(x + DOT_SIZE / 2, y);
+          context.arc(x, y, DOT_SIZE / 2, 0, Math.PI * 2);
+        }
+      }
+      context.fill();
+
+      for (const [x, y, t] of lit) {
+        const c = text.map((v, i) => Math.round(v + (primary[i] - v) * t));
+        const a = DOT_OPACITY + (1 - DOT_OPACITY) * t;
+        const r = (DOT_SIZE + (DOT_SIZE_HOVER - DOT_SIZE) * t) / 2;
+        context.fillStyle = `rgba(${c.join(",")},${a})`;
+        context.beginPath();
+        context.arc(x, y, r, 0, Math.PI * 2);
+        context.fill();
+      }
+    };
+
+    const loop = (time: number) => {
+      const dt = Math.min(64, Math.max(1, time - (last || time - 16.67)));
+      last = time;
+      const k = 1 - Math.pow(1 - GLOW_LAG, dt / 16.67);
+      glow.x += (target.x - glow.x) * k;
+      glow.y += (target.y - glow.y) * k;
+      const step = dt / GLOW_FADE;
+      glow.alpha =
+        glow.goal > glow.alpha
+          ? Math.min(glow.goal, glow.alpha + step)
+          : Math.max(glow.goal, glow.alpha - step);
+      draw();
+      const settled =
+        glow.alpha === glow.goal &&
+        (glow.alpha === 0 ||
+          Math.hypot(target.x - glow.x, target.y - glow.y) < 0.2);
+      frame = settled ? 0 : requestAnimationFrame(loop);
+      if (settled) last = 0;
+    };
+    const wake = () => {
+      if (!frame) frame = requestAnimationFrame(loop);
+    };
+
+    const active = (event: PointerEvent) =>
+      event.pointerType === "mouse" && hover.matches && !reduced.matches;
+    const point = (event: PointerEvent) => {
+      const rect = side.getBoundingClientRect();
+      target.x = event.clientX - rect.left;
+      target.y = event.clientY - rect.top;
+    };
+    side.addEventListener("pointerenter", (event) => {
+      if (!active(event)) return;
+      point(event);
+      if (glow.alpha === 0) {
+        glow.x = target.x;
+        glow.y = target.y;
+      }
+      glow.goal = 1;
+      wake();
+    });
+    side.addEventListener("pointermove", (event) => {
+      if (!active(event)) return;
+      point(event);
+      glow.goal = 1;
+      wake();
+    });
+    side.addEventListener("pointerleave", () => {
+      glow.goal = 0;
+      wake();
+    });
+    reduced.addEventListener("change", () => {
+      glow.alpha = glow.goal = 0;
+      draw();
+    });
+
+    const resize = () => {
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      width = side.clientWidth;
+      height = side.clientHeight;
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+      readColors();
+      draw();
+    };
+    new ResizeObserver(resize).observe(side);
+    side.addEventListener("hero-home:mode", () => {
+      readColors();
+      draw();
+    });
+    matchMedia("(resolution: 1dppx)").addEventListener("change", resize);
+  });
+
+  const DURATION = 950;
+  const EXPO = 8;
+  const BEND_STRENGTH = 0.42;
+  const BEND_VELOCITY = 3;
+  const BEND_ATTACK = 80;
+  const CHROMA = 0.06;
+  const GLASS_START = 0.5;
+  const GLASS_LENS = 0.18;
+  const GLASS_PINCH = 0.06;
+  const GLASS_CHROMA = 0.035;
+  const GLASS_BLUR = 0.09;
+  const GLASS_RIM = 0.08;
+  const TRIGGER_DISTANCE = 10;
+  const GESTURE_PAUSE = 150;
+  const MOMENTUM_GUARD = 250;
+  const DIM_OPACITY = 0.31;
+
+  const easeNorm = 1 - Math.pow(2, -EXPO);
+  const ease = (u: number) =>
+    u >= 1 ? 1 : (1 - Math.pow(2, -EXPO * u)) / easeNorm;
+  const easeSlope = (u: number) =>
+    u >= 1 ? 0 : (EXPO * Math.LN2 * Math.pow(2, -EXPO * u)) / easeNorm;
+
+  const VERTEX = `
+    attribute vec2 aPosition;
+    varying vec2 vScreen;
+    void main() {
+      vScreen = aPosition;
+      gl_Position = vec4(aPosition, 0.0, 1.0);
+    }
+  `;
+
+  const FRAGMENT = `
+    #ifdef GL_FRAGMENT_PRECISION_HIGH
+    precision highp float;
+    #else
+    precision mediump float;
+    #endif
+    uniform sampler2D uPhoto0;
+    uniform sampler2D uPhoto1;
+    uniform sampler2D uPhoto2;
+    uniform sampler2D uPhoto3;
+    uniform vec4 uImageAspect;
+    uniform vec4 uTint0;
+    uniform vec4 uTint1;
+    uniform vec4 uTint2;
+    uniform vec4 uTint3;
+    uniform float uAspect;
+    uniform float uLocal;
+    uniform float uBend;
+    varying vec2 vScreen;
+
+    vec3 photo(sampler2D image, vec2 uv, float imageAspect, vec4 tint) {
+      vec2 cover = uAspect > imageAspect
+        ? vec2(1.0, imageAspect / uAspect)
+        : vec2(uAspect / imageAspect, 1.0);
+      vec3 color = texture2D(image, (uv - 0.5) * cover + 0.5).rgb;
+      return mix(color, tint.rgb, tint.a);
+    }
+
+    vec3 strip(float x, float source) {
+      float position = uLocal + (1.0 - source) * 0.5;
+      float slot = floor(position);
+      vec2 uv = vec2((x + 1.0) * 0.5, position - slot);
+      if (slot < 0.5) return photo(uPhoto0, uv, uImageAspect.x, uTint0);
+      if (slot < 1.5) return photo(uPhoto1, uv, uImageAspect.y, uTint1);
+      if (slot < 2.5) return photo(uPhoto2, uv, uImageAspect.z, uTint2);
+      return photo(uPhoto3, uv, uImageAspect.w, uTint3);
+    }
+
+    #define TAPS 7
+
+    void main() {
+      float x = vScreen.x;
+      float y = vScreen.y;
+      float shift = uBend * (1.0 - x * x) * y * abs(y);
+      float energy = clamp(abs(uBend) / ${BEND_STRENGTH.toFixed(3)}, 0.0, 1.0);
+
+      // Liquid glass bands at the top and bottom: they only exist while moving.
+      float edge = smoothstep(${GLASS_START.toFixed(3)}, 1.0, abs(y));
+      float glass = edge * energy;
+      float lens = glass * glass * ${GLASS_LENS.toFixed(3)} * sign(y);
+      float gx = x * (1.0 - glass * ${GLASS_PINCH.toFixed(3)});
+      float source = y - shift - lens;
+
+      // RGB split: a little everywhere it bends, much more inside the glass.
+      float split =
+        shift * ${CHROMA.toFixed(3)} + sign(y) * glass * ${GLASS_CHROMA.toFixed(3)};
+      // Motion blur along the scroll direction, smeared through the glass.
+      float blur = glass * ${GLASS_BLUR.toFixed(3)} + abs(shift) * 0.02;
+
+      vec3 color = vec3(0.0);
+      for (int i = 0; i < TAPS; i++) {
+        float t = source + (float(i) / float(TAPS - 1) - 0.5) * blur;
+        color += vec3(
+          strip(gx, t + split).r,
+          strip(gx, t).g,
+          strip(gx, t - split).b
+        );
+      }
+      color /= float(TAPS);
+
+      // Soft specular rim where the glass is thickest.
+      color += ${GLASS_RIM.toFixed(3)} * glass * pow(edge, 3.0);
+      gl_FragColor = vec4(color, 1.0);
+    }
+  `;
+
+  type Photo = { src: string; tint: number[] };
+
+  const resolveColor = (css: string) => {
+    const probe = document.createElement("canvas");
+    probe.width = probe.height = 1;
+    const context = probe.getContext("2d", { willReadFrequently: true });
+    if (!context) return [0, 0, 0, 0];
+    context.fillStyle = css;
+    context.fillRect(0, 0, 1, 1);
+    return [...context.getImageData(0, 0, 1, 1).data].map((v) => v / 255);
+  };
+
+  const createRenderer = (
+    canvas: HTMLCanvasElement,
+    photos: Photo[],
+    onReady: () => void,
+  ) => {
+    const gl = canvas.getContext("webgl", {
+      alpha: false,
+      antialias: false,
+      premultipliedAlpha: false,
+    });
+    if (!gl) return null;
+
+    const shader = (type: number, source: string) => {
+      const s = gl.createShader(type);
+      if (!s) return null;
+      gl.shaderSource(s, source);
+      gl.compileShader(s);
+      return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null;
+    };
+    const vertex = shader(gl.VERTEX_SHADER, VERTEX);
+    const fragment = shader(gl.FRAGMENT_SHADER, FRAGMENT);
+    const program = gl.createProgram();
+    if (!vertex || !fragment || !program) return null;
+    gl.attachShader(program, vertex);
+    gl.attachShader(program, fragment);
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
+    gl.useProgram(program);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(
+      gl.ARRAY_BUFFER,
+      new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]),
+      gl.STATIC_DRAW,
+    );
+    const aPosition = gl.getAttribLocation(program, "aPosition");
+    gl.enableVertexAttribArray(aPosition);
+    gl.vertexAttribPointer(aPosition, 2, gl.FLOAT, false, 0, 0);
+
+    const uniform = (name: string) => gl.getUniformLocation(program, name);
+    const uPhotos = [0, 1, 2, 3].map((i) => uniform(`uPhoto${i}`));
+    const uTints = [0, 1, 2, 3].map((i) => uniform(`uTint${i}`));
+    const uImageAspect = uniform("uImageAspect");
+    const uAspect = uniform("uAspect");
+    const uLocal = uniform("uLocal");
+    const uBend = uniform("uBend");
+    uPhotos.forEach((location, i) => gl.uniform1i(location, i));
+
+    let loaded = 0;
+    const textures = photos.map((photo) => {
+      const texture = gl.createTexture();
+      const entry = { texture, aspect: 1 };
+      const image = new Image();
+      image.decoding = "async";
+      image.onload = () => {
+        entry.aspect = image.naturalWidth / image.naturalHeight;
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texImage2D(
+          gl.TEXTURE_2D,
+          0,
+          gl.RGB,
+          gl.RGB,
+          gl.UNSIGNED_BYTE,
+          image,
+        );
+        loaded += 1;
+        if (loaded === photos.length) onReady();
+      };
+      image.src = photo.src;
+      return entry;
+    });
+
+    return {
+      ready: () => loaded === photos.length && !gl.isContextLost(),
+      resize: (width: number, height: number) => {
+        const ratio = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.round(width * ratio));
+        canvas.height = Math.max(1, Math.round(height * ratio));
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.uniform1f(uAspect, width / Math.max(height, 1));
+      },
+      draw: (position: number, bend: number) => {
+        const first = Math.floor(position) - 1;
+        const aspects: number[] = [];
+        for (let i = 0; i < 4; i++) {
+          const n = photos.length;
+          const role = (((first + i) % n) + n) % n;
+          gl.activeTexture(gl.TEXTURE0 + i);
+          gl.bindTexture(gl.TEXTURE_2D, textures[role].texture);
+          gl.uniform4fv(uTints[i], photos[role].tint);
+          aspects.push(textures[role].aspect);
+        }
+        gl.uniform4fv(uImageAspect, aspects);
+        gl.uniform1f(uLocal, position - first);
+        gl.uniform1f(uBend, bend);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      },
+    };
+  };
+
+  document.querySelectorAll<HTMLElement>(".hero-home_wrap").forEach((wrap) => {
+    const wheel = wrap.querySelector<HTMLElement>(".hero-home_wheel");
+    const panel = wrap.querySelector<HTMLElement>(".hero-home_main");
+    const visual = wrap.querySelector<HTMLElement>(".hero-home_visual");
+    const canvas = wrap.querySelector<HTMLCanvasElement>(".hero-home_canvas");
+    const more = wrap.querySelector<HTMLAnchorElement>(".hero-home_more");
+    const items = [...wrap.querySelectorAll<HTMLElement>(".hero-home_role")];
+    const slides = [...wrap.querySelectorAll<HTMLElement>(".hero-home_slide")];
+    const count = items.length;
+    if (!wheel || !panel || !visual || count < 2) return;
+    if (wrap.hasAttribute("data-wheel")) return;
+    wrap.setAttribute("data-wheel", "");
+
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const wrapRange = (value: number, range: number) =>
+      ((((value + range / 2) % range) + range) % range) - range / 2;
+
+    let current = 0;
+    let bend = 0;
+    let shownRole = 0;
+    let onScreen = true;
+    let frame = 0;
+    const motion = { from: 0, to: 0, carry: 0, start: 0, attack: false };
+    let animating = false;
+
+    const renderer =
+      canvas && !reduced.matches
+        ? createRenderer(
+            canvas,
+            slides.map((slide) => {
+              const image = slide.querySelector("img");
+              return {
+                src: image?.currentSrc || image?.src || "",
+                tint: resolveColor(
+                  getComputedStyle(slide, "::after").backgroundColor,
+                ),
+              };
+            }),
+            () => render(),
+          )
+        : null;
+
+    const render = () => {
+      const progress = ((current % count) + count) % count;
+      items.forEach((item, i) => {
+        const distance = Math.abs(wrapRange(i - progress, count));
+        const opacity =
+          DIM_OPACITY + (1 - DIM_OPACITY) * Math.max(0, 1 - distance);
+        item.style.opacity = opacity.toFixed(3);
+        item.dataset.state = distance < 0.5 ? "active" : "";
+      });
+
+      const active = Math.round(progress) % count;
+      panel.toggleAttribute("data-link", Boolean(slides[active].dataset.page));
+      if (more && active !== shownRole) {
+        shownRole = active;
+        const { href, title } = slides[active].dataset;
+        more.hidden = !href;
+        if (href) more.href = href;
+        more.setAttribute(
+          "aria-label",
+          `See more about ${title} (opens in a new tab)`,
+        );
+      }
+
+      const webgl = Boolean(renderer?.ready()) && !reduced.matches;
+      visual.toggleAttribute("data-gl", webgl);
+      if (webgl) {
+        if (onScreen) renderer?.draw(current, bend);
+        return;
+      }
+      const base = Math.floor(progress);
+      const next = (base + 1) % count;
+      const blend = progress - base;
+      slides.forEach((slide, i) => {
+        slide.style.zIndex = i === next ? "1" : "";
+        slide.style.opacity =
+          i === base ? "1" : i === next ? blend.toFixed(3) : "0";
+      });
+    };
+
+    const sample = (time: number) => {
+      const t = Math.max(0, time - motion.start);
+      const u = Math.min(1, t / DURATION);
+      const span = motion.to - motion.from;
+      const fade = Math.pow(1 - u, 4);
+      const position = motion.from + span * ease(u) + motion.carry * t * fade;
+      const velocity =
+        u >= 1
+          ? 0
+          : (span * easeSlope(u)) / DURATION +
+            motion.carry * (fade - (4 * t * Math.pow(1 - u, 3)) / DURATION);
+      return { position, velocity, t, done: u >= 1 };
+    };
+
+    const loop = (time: number) => {
+      const { position, velocity, t, done } = sample(time);
+      current = done ? motion.to : position;
+      const envelope = motion.attack ? Math.min(1, t / BEND_ATTACK) : 1;
+      bend =
+        done || reduced.matches
+          ? 0
+          : -BEND_STRENGTH *
+            Math.tanh((velocity * 1000) / BEND_VELOCITY) *
+            envelope;
+      render();
+      animating = !done;
+      frame = done ? 0 : requestAnimationFrame(loop);
+    };
+
+    const go = (direction: number) => {
+      const now = performance.now();
+      const state = animating
+        ? sample(now)
+        : { position: current, velocity: 0 };
+      const destination =
+        (animating ? motion.to : Math.round(current)) + direction;
+      motion.from = state.position;
+      motion.to = destination;
+      motion.start = now;
+      motion.attack = !animating;
+      // Expo-out already starts at full speed. Only carry momentum the curve
+      // can't express: extra speed in the same direction, or a reversal.
+      const span = destination - state.position;
+      const excess = state.velocity - (span * easeSlope(0)) / DURATION;
+      motion.carry =
+        state.velocity * span < 0
+          ? state.velocity
+          : excess * span > 0
+            ? excess
+            : 0;
+      animating = true;
+      if (!frame) frame = requestAnimationFrame(loop);
+    };
+
+    let armed = true;
+    let lastWheel = -Infinity;
+    let accumulated = 0;
+    let gestureSign = 0;
+    let triggeredAt = 0;
+    let peak = 0;
+    let trough = Infinity;
+    let decayed = false;
+
+    panel.addEventListener(
+      "wheel",
+      (event) => {
+        const unit =
+          event.deltaMode === 1
+            ? 16
+            : event.deltaMode === 2
+              ? panel.clientHeight
+              : 1;
+        event.preventDefault();
+        const delta = event.deltaY * unit;
+        const size = Math.abs(delta);
+        const sign = Math.sign(delta);
+        if (!sign) return;
+        const now = event.timeStamp;
+        const paused = now - lastWheel > GESTURE_PAUSE;
+        lastWheel = now;
+
+        if (!armed) {
+          if (paused || (sign !== gestureSign && size > 2)) {
+            armed = true;
+          } else {
+            peak = Math.max(peak, size);
+            if (size < peak * 0.5) {
+              decayed = true;
+              trough = Math.min(trough, size);
+            }
+            const regrowing =
+              decayed &&
+              now - triggeredAt > MOMENTUM_GUARD &&
+              size > Math.max(trough * 2.5, 8);
+            if (!regrowing) return;
+            armed = true;
+          }
+          accumulated = 0;
+        } else if (paused || sign !== Math.sign(accumulated)) {
+          accumulated = 0;
+        }
+
+        accumulated += delta;
+        if (Math.abs(accumulated) < TRIGGER_DISTANCE) return;
+        armed = false;
+        gestureSign = sign;
+        triggeredAt = now;
+        peak = size;
+        trough = Infinity;
+        decayed = false;
+        accumulated = 0;
+        go(sign);
+      },
+      { passive: false },
+    );
+
+    let touchX = 0;
+    let touchY = 0;
+    let touchArmed = false;
+    let axis: "x" | "y" | null = null;
+    panel.addEventListener(
+      "touchstart",
+      (event) => {
+        touchX = event.touches[0].clientX;
+        touchY = event.touches[0].clientY;
+        touchArmed = true;
+        axis = null;
+      },
+      { passive: true },
+    );
+    panel.addEventListener(
+      "touchmove",
+      (event) => {
+        const dx = event.touches[0].clientX - touchX;
+        const dy = event.touches[0].clientY - touchY;
+        if (!axis) {
+          if (Math.abs(dx) < 4 && Math.abs(dy) < 4) return;
+          axis = Math.abs(dy) > Math.abs(dx) ? "y" : "x";
+        }
+        if (axis !== "y") return;
+        event.preventDefault();
+        if (touchArmed && Math.abs(dy) >= TRIGGER_DISTANCE) {
+          touchArmed = false;
+          go(dy < 0 ? 1 : -1);
+        }
+      },
+      { passive: false },
+    );
+
+    wheel.addEventListener("keydown", (event) => {
+      const keys: Record<string, number> = {
+        ArrowDown: 1,
+        PageDown: 1,
+        ArrowUp: -1,
+        PageUp: -1,
+      };
+      if (!(event.key in keys)) return;
+      event.preventDefault();
+      go(keys[event.key]);
+    });
+
+    reduced.addEventListener("change", () => {
+      bend = 0;
+      render();
+    });
+
+    // Turn to a role. `instant` jumps there and redraws in place.
+    wrap.addEventListener("hero-home:goto", (event) => {
+      const { index, instant } = (
+        event as CustomEvent<{ index: number; instant?: boolean }>
+      ).detail;
+      const base = animating ? motion.to : Math.round(current);
+      const delta = Math.round(wrapRange(index - base, count));
+      if (instant) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        animating = false;
+        current = base + delta;
+        bend = 0;
+        render();
+      } else if (delta) {
+        go(delta);
+      }
+    });
+
+    // A click anywhere on the panel opens the active role's page; the top
+    // bar and "See more" keep their own links. Clicking the other role turns
+    // the wheel to it first, so the page transition starts from its photo.
+    const TURN_DELAY = 520; // ms
+    const pages = slides.map((slide) => slide.dataset.page);
+    const activeIndex = () =>
+      Math.round(((current % count) + count) % count) % count;
+    panel.addEventListener("click", (event) => {
+      const target = event.target as Element;
+      const title = target.closest("a.hero-home_title");
+      if (!title && target.closest("a, button")) return;
+      if (title && (event.metaKey || event.ctrlKey || event.shiftKey)) return;
+      const row = target.closest<HTMLElement>(".hero-home_role");
+      const active = activeIndex();
+      const index = row ? items.indexOf(row) : active;
+      const page = pages[index];
+      if (index === active) {
+        if (title || !page) return;
+        location.assign(page);
+        return;
+      }
+      event.preventDefault();
+      wrap.dispatchEvent(
+        new CustomEvent("hero-home:goto", { detail: { index } }),
+      );
+      if (page) {
+        setTimeout(
+          () => location.assign(page),
+          reduced.matches ? 0 : TURN_DELAY,
+        );
+      }
+    });
+    // Coming back from a role page starts on that role.
+    const from = document.referrer && new URL(document.referrer);
+    if (from && from.origin === location.origin) {
+      const index = pages.findIndex((page) => page === from.pathname);
+      if (index > 0) {
+        wrap.dispatchEvent(
+          new CustomEvent("hero-home:goto", {
+            detail: { index, instant: true },
+          }),
+        );
+      }
+    }
+
+    new IntersectionObserver(([entry]) => {
+      onScreen = entry.isIntersecting;
+      if (onScreen) render();
+    }).observe(panel);
+
+    const resize = () => {
+      renderer?.resize(panel.clientWidth, panel.clientHeight);
+      render();
+    };
+    resize();
+    new ResizeObserver(resize).observe(panel);
+  });
+</script>
+
+<style is:global>
+  @layer components {
+    /* Layout */
+    .hero-home_wrap {
+      display: flex;
+      flex-direction: column;
+      padding: var(--space-3);
+      min-height: 100svh;
+      flex-grow: 1;
+      letter-spacing: var(--letter-spacing-tight);
+      transition: background-color var(--hover-duration) var(--hover-ease);
+      & :is(h1, p, a, button, span) {
+        letter-spacing: inherit;
+      }
+      &.is-desktop {
+        @media (width < 64rem) {
+          display: none;
+        }
+      }
+      /* Page colour, also used where a panel meets the page */
+      --_page: var(--background);
+      /* Switch mode: white becomes the darkest swatch */
+      &[data-mode="dark"] {
+        /* stylelint-disable-next-line lumos/theme-color-not-swatch */
+        --_page: var(--dark-950);
+        background-color: var(--_page);
+      }
+    }
+
+    /* Side panel */
+    .hero-home_side {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-7);
+      padding: var(--space-3);
+      border-radius: var(--radius-small);
+      background-color: var(--background-2);
+      overflow: clip;
+      position: relative;
+      isolation: isolate;
+      transition:
+        background-color var(--hover-duration) var(--hover-ease),
+        color var(--hover-duration) var(--hover-ease);
+      /* Switch mode: off-white becomes Dark */
+      &.theme-dark {
+        background-color: var(--background);
+        color: var(--text);
+      }
+      @media (width >= 64rem) {
+        grid-column: span 4;
+      }
+    }
+    /* Photo side panel: held in place while a flowing main panel scrolls */
+    .hero-home_side[data-media] {
+      min-height: 70svh;
+      & > :is(.hero-home_name, .hero-home_meta, .hero-home_caption) {
+        pointer-events: none;
+      }
+      @media (width >= 64rem) {
+        &:has(+ [data-layout="flow"]) {
+          position: sticky;
+          top: var(--space-3);
+          align-self: start;
+          height: calc(100svh - var(--space-3) * 2);
+        }
+      }
+    }
+    .hero-home_media {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      /* Short shade so the caption reads over any footage */
+      &:has(~ .hero-home_caption)::after {
+        content: "";
+        position: absolute;
+        inset: auto 0 0;
+        height: calc(var(--space-8) * 2);
+        background-image: linear-gradient(
+          to top,
+          color-mix(in srgb, var(--background) 50%, transparent),
+          transparent
+        );
+        pointer-events: none;
+      }
+    }
+    .hero-home_caption {
+      align-self: center;
+      line-height: var(--line-height-compact);
+    }
+    .hero-home_dots {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    /* Dancing figure colours. They follow the theme, so Switch mode inverts them. */
+    .hero-home_side[data-dancer] {
+      --_dance-dark: var(--text);
+      --_dance-light: color-mix(in srgb, var(--text) 50%, transparent);
+      --_dance-skin: var(--primary-500);
+      --_dance-dot: color-mix(in srgb, var(--text) 9%, transparent);
+      & .hero-home_dots {
+        opacity: 0;
+        transition: opacity 400ms var(--hover-ease);
+        &.is-ready {
+          opacity: 1;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          transition: none;
+        }
+      }
+    }
+    .hero-home_name {
+      line-height: var(--line-height-small);
+    }
+    /* Side panel content from the `info` slot, over the dot grid */
+    .hero-home_info {
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .hero-home_meta {
+      line-height: var(--line-height-compact);
+    }
+    .hero-home_mode {
+      align-self: start;
+      line-height: var(--line-height-compact);
+    }
+
+    /* Main panel */
+    .hero-home_main {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-7);
+      min-height: calc(100svh - var(--space-3) * 2);
+      padding: var(--space-3);
+      border-radius: var(--radius-small);
+      overflow: clip;
+      isolation: isolate;
+      line-height: var(--line-height-compact);
+      @media (width >= 64rem) {
+        grid-column: span 8;
+      }
+      &[data-layout="content"] {
+        justify-content: start;
+        gap: var(--space-3);
+        background-color: var(--background);
+      }
+      &[data-layout="flow"] {
+        justify-content: start;
+        align-items: stretch;
+        gap: var(--space-7);
+        overflow: visible;
+        background-color: var(--background-2);
+        /* Nav stays put while the content scrolls under it. The shadow fills
+           the gap above it with the page colour. */
+        & > .hero-home_bar {
+          position: sticky;
+          top: var(--space-3);
+          z-index: 1;
+          width: auto;
+          margin: calc(var(--space-3) * -1) calc(var(--space-3) * -1)
+            calc(var(--space-3) * -1);
+          padding: var(--space-3);
+          border-radius: var(--radius-small) var(--radius-small) 0 0;
+          background-color: var(--background-2);
+          box-shadow: 0 calc(var(--space-3) * -1) 0 var(--_page);
+        }
+      }
+    }
+    [data-layout="content"] > .hero-home_content {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      display: flex;
+      flex-direction: column;
+    }
+    /* The whole panel opens the active role's page */
+    .hero-home_main[data-link] {
+      cursor: pointer;
+    }
+    .hero-home_visual {
+      view-transition-name: hero-media;
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+    }
+    .hero-home_canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      .hero-home_visual[data-gl] > & {
+        opacity: 1;
+      }
+    }
+    .hero-home_slide {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      &.is-active {
+        opacity: 1;
+      }
+      .hero-home_visual[data-gl] > & {
+        visibility: hidden;
+      }
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-color: var(--_tint);
+      }
+    }
+
+    /* Top bar */
+    .hero-home_bar,
+    .hero-home_foot {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-4);
+      width: 100%;
+      line-height: var(--line-height-compact);
+    }
+    .hero-home_foot {
+      justify-content: end;
+      margin-top: auto;
+      view-transition-name: hero-foot;
+    }
+    .hero-home_links {
+      display: flex;
+      gap: var(--space-4);
+    }
+    .hero-home_link {
+      transition: color var(--hover-duration) var(--hover-ease);
+      &:hover {
+        color: var(--text);
+      }
+    }
+    .hero-home_links .hero-home_link:not([aria-current="page"]) {
+      color: color-mix(in lab, currentcolor 50%, transparent);
+      &:hover {
+        color: var(--text);
+      }
+    }
+    /* Letter roll */
+    .hero-home_roll {
+      --_roll-duration: 900ms;
+      --_roll-ease: cubic-bezier(0.16, 1, 0.3, 1);
+      --_roll-stagger: 15ms;
+      --_roll-delay: 0ms;
+      position: relative;
+    }
+    .hero-home_letters {
+      display: inline-flex;
+      overflow: clip;
+      vertical-align: top;
+    }
+    .hero-home_letter {
+      --_roll-transition:
+        translate var(--_roll-duration) var(--_roll-ease),
+        opacity var(--_roll-duration) var(--_roll-ease);
+      position: relative;
+      display: inline-block;
+      color: transparent;
+      /* Set at rest too, so leaving plays the same roll in reverse */
+      &,
+      &::before,
+      &::after {
+        transition: var(--_roll-transition);
+        transition-delay: calc(
+          var(--_roll-delay) + var(--_i) * var(--_roll-stagger)
+        );
+      }
+      &::before,
+      &::after {
+        content: attr(data-char);
+        position: absolute;
+        left: 0;
+        color: var(--text);
+      }
+      &::before {
+        top: 0;
+      }
+      &::after {
+        top: 100%;
+        opacity: 0;
+      }
+      .hero-home_roll:is(:hover, :focus-visible) & {
+        translate: 0 -100%;
+        &::before {
+          opacity: 0;
+        }
+        &::after {
+          opacity: 1;
+        }
+      }
+    }
+    .hero-home_arrow {
+      position: relative;
+      display: grid;
+      overflow: clip;
+      & > * {
+        grid-area: 1 / 1;
+        transition:
+          translate var(--_roll-duration) var(--_roll-ease),
+          opacity var(--_roll-duration) var(--_roll-ease);
+        transition-delay: calc(
+          var(--_roll-delay) + var(--_i) * var(--_roll-stagger)
+        );
+      }
+      & > :last-child {
+        translate: -150% 150%;
+        opacity: 0;
+      }
+      .hero-home_roll:is(:hover, :focus-visible) & {
+        & > :first-child {
+          translate: 150% -150%;
+          opacity: 0;
+        }
+        & > :last-child {
+          translate: 0 0;
+          opacity: 1;
+        }
+      }
+    }
+    .hero-home_more {
+      display: flex;
+      align-items: center;
+      gap: var(--space-1);
+      &[hidden] {
+        display: none;
+      }
+    }
+
+    /* Roles */
+    .hero-home_wheel {
+      view-transition-name: hero-wheel;
+      position: relative;
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      width: 100%;
+      outline-offset: calc(var(--focus-offset) * -1);
+    }
+    .hero-home_roles {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+      width: 100%;
+      max-width: 30.375rem;
+      text-align: center;
+    }
+    .hero-home_role {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-3);
+      opacity: 0.31;
+      &[data-state="active"] {
+        opacity: 1;
+      }
+    }
+    .hero-home_label,
+    .hero-home_role-row {
+      text-box: none;
+      line-height: var(--line-height-compact);
+    }
+    .hero-home_role-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      column-gap: var(--space-7);
+      width: 100%;
+      font-weight: var(--primary-regular);
+      line-height: var(--line-height-compact);
+    }
+    .hero-home_title {
+      text-wrap: balance;
+      @media (width >= 64rem) {
+        white-space: nowrap;
+      }
+    }
+
+    .hero-home_role-row .hero-home_year {
+      flex: none;
+      font-size: 0.75rem;
+      letter-spacing: 0.03em;
+    }
+
+    /* Page transitions. The top bar's links and email hold still, the
+       wheel's photo morphs into whatever a role page names `hero-media`, and
+       the wheel fades. The links and email are named rather than the bar,
+       because the bar's box and background differ per layout (About's is a
+       sticky panel) while its contents sit in the same place on every page. */
+    .hero-home_bar {
+      & > nav {
+        view-transition-name: hero-nav;
+      }
+      & > a {
+        view-transition-name: hero-email;
+      }
+    }
+    ::view-transition-group(hero-nav),
+    ::view-transition-group(hero-email) {
+      z-index: 2;
+      animation: none;
+    }
+    ::view-transition-group(hero-media) {
+      border-radius: var(--radius-small);
+      overflow: clip;
+      animation-duration: 1100ms;
+      animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+    }
+    ::view-transition-old(hero-media),
+    ::view-transition-new(hero-media) {
+      height: 100%;
+      object-fit: cover;
+      animation-duration: 1100ms;
+    }
+    ::view-transition-old(hero-wheel),
+    ::view-transition-old(hero-foot) {
+      animation: hero-home-leave 450ms cubic-bezier(0.4, 0, 0.2, 1) both;
+    }
+    ::view-transition-new(hero-wheel),
+    ::view-transition-new(hero-foot) {
+      animation: hero-home-arrive 900ms cubic-bezier(0.16, 1, 0.3, 1) 550ms both;
+    }
+    @keyframes hero-home-leave {
+      to {
+        opacity: 0;
+        translate: 0 -1rem;
+        filter: blur(0.375rem);
+      }
+    }
+    @keyframes hero-home-arrive {
+      from {
+        opacity: 0;
+        translate: 0 1rem;
+        filter: blur(0.375rem);
+      }
+    }
+  }
+
+  @view-transition {
+    navigation: auto;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    @view-transition {
+      navigation: none;
+    }
+  }
+</style>

@@ -1,0 +1,14 @@
+{
+  "frames": 183,
+  "fps": 12,
+  "frameWidth": 144,
+  "frameHeight": 256,
+  "columns": 16,
+  "classes": {
+    "0": "background",
+    "85": "dark (t-shirt, hair)",
+    "170": "light (trousers)",
+    "255": "skin"
+  },
+  "note": "Grayscale sprite sheet. Read pixel value: 0 background, 85 dark, 170 light, 255 skin. Frames left-to-right, top-to-bottom."
+}

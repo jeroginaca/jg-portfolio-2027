@@ -2,27 +2,39 @@
 :root {
   /* Swatches */
   --light-100: #ffffff;
-  --light-200: #ebebeb;
+  --light-200: #f7f7f7;
   --light-300: #d9d9d9;
   --dark-700: #453e42;
   --dark-800: #2f2b2d;
-  --dark-900: #1f1d1e;
+  --dark-900: #1c1b1a;
+  --dark-950: #151413;
+  --dark-1000: #000000;
+  --plum-900: #270e25;
+  --moss-900: #192311;
   --brand-500: #c6fb50;
+  --primary-500: #f8750a;
   --brand-text: var(--dark-900);
 
   /* Typography primitives */
-  --primary-family: var(--font-inter, system-ui, sans-serif);
+  --primary-family: var(--font-clash-display, system-ui, sans-serif);
   --primary-regular: 400;
   --primary-medium: 500;
+  --secondary-family: var(--font-geist, system-ui, sans-serif);
+  --secondary-light: 300;
+  --secondary-regular: 400;
   --primary-bold: 700;
 
   /* Letter spacing */
   --letter-spacing-tight: -0.03em;
+  --letter-spacing-snug: -0.02em;
   --letter-spacing-normal: 0em;
+  --letter-spacing-loose: 0.02em;
 
   /* Line height */
+  --line-height-tight: 0.9;
   --line-height-small: 1;
   --line-height-medium: 1.1;
+  --line-height-compact: 1.2;
   --line-height-large: 1.3;
   --line-height-huge: 1.5;
 

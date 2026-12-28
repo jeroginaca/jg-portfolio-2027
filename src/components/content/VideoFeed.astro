@@ -1,0 +1,334 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import type { Video } from "@/data/videos";
+
+interface Props extends HTMLAttributes<"div"> {
+  /** Show or hide the component. */
+  render?: boolean;
+  /** Videos, one per page. Swiping past the last one returns to the first. */
+  videos: Video[];
+  /** Names the feed for screen readers. */
+  label?: string;
+}
+
+const {
+  render = true,
+  videos,
+  label = "Video feed",
+  class: className,
+  ...rest
+} = Astro.props;
+
+const pages = videos.length
+  ? [videos.at(-1)!, ...videos, videos[0]].map((video, index, all) => ({
+      ...video,
+      clone: index === 0 || index === all.length - 1,
+    }))
+  : [];
+---
+
+{render && pages.length > 0 && (
+  <div
+    class:list={["video-feed_wrap", className]}
+    role="region"
+    aria-label={label}
+    aria-roledescription="carousel"
+    tabindex="0"
+    {...rest}
+  >
+    {pages.map((video, index) => (
+      <div
+        class="video-feed_item"
+        aria-hidden={video.clone ? "true" : undefined}
+      >
+        <video
+          class="video-feed_video"
+          src={video.src}
+          poster={video.poster}
+          aria-label={video.alt}
+          preload={index === 1 || index === 2 ? "auto" : "none"}
+          style={video.position && `--_position: ${video.position}`}
+          muted
+          loop
+          playsinline
+          disablepictureinpicture
+        />
+      </div>
+    ))}
+  </div>
+)}
+
+<style is:global>
+  @layer components {
+    .video-feed_wrap {
+      position: absolute;
+      inset: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scroll-snap-type: y mandatory;
+      scrollbar-width: none;
+      &::-webkit-scrollbar {
+        display: none;
+      }
+      &:focus-visible {
+        outline-offset: var(--focus-offset-inner);
+      }
+      &[data-paused] {
+        cursor: pointer;
+      }
+    }
+    .video-feed_item {
+      height: 100%;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+    }
+    .video-feed_video {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: var(--_position, 50% 50%);
+    }
+  }
+</style>
+
+<script>
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  document.querySelectorAll<HTMLElement>(".video-feed_wrap").forEach((feed) => {
+    const videos = [
+      ...feed.querySelectorAll<HTMLVideoElement>(".video-feed_video"),
+    ];
+    const last = videos.length - 1;
+    let current = 1;
+    let visible = true;
+    let settleTimer = 0;
+
+    const height = () => feed.clientHeight;
+    const jump = (index: number) => {
+      feed.scrollTop = index * height();
+    };
+
+    // Once the feed rests on one video the rest are out of view, so rewinding
+    // them can't show. Mid-slide they keep their frame.
+    const rewind = (index: number) => {
+      if (Math.abs(feed.scrollTop - index * height()) > 1) return;
+      videos.forEach((video, other) => {
+        if (other === index) return;
+        video.pause();
+        if (video.currentTime) video.currentTime = 0;
+      });
+    };
+
+    // The clone at each end and the real video it copies.
+    const twin = (index: number) =>
+      index === 0
+        ? last - 1
+        : index === last
+          ? 1
+          : index === 1
+            ? last
+            : index === last - 1
+              ? 0
+              : -1;
+
+    // Current, both neighbours, and their twins, so nothing slides in unloaded.
+    const updatePreload = () => {
+      const near = new Set<number>();
+      [current - 1, current, current + 1].forEach((index) => {
+        if (index < 0 || index > last) return;
+        near.add(index);
+        if (twin(index) >= 0) near.add(twin(index));
+      });
+      videos.forEach((video, index) => {
+        const preload = near.has(index) ? "auto" : "none";
+        if (video.preload !== preload) video.preload = preload;
+      });
+    };
+
+    const play = () => {
+      videos.forEach((video, index) => {
+        if (index !== current) video.pause();
+      });
+      updatePreload();
+      const video = videos[current];
+      video.muted = true;
+      if (reduced.matches || !visible || document.hidden) {
+        feed.toggleAttribute("data-paused", video.paused);
+        return;
+      }
+      video.play().catch(() => feed.setAttribute("data-paused", ""));
+      feed.removeAttribute("data-paused");
+    };
+
+    const activate = (index: number) => {
+      if (index === current) return;
+      current = index;
+      play();
+    };
+
+    // Landing on a clone jumps to the real video it copies, once that video
+    // shows the same frame so the swap is invisible. If the frame isn't ready
+    // within 300ms (slow network, browser holding off media), it jumps anyway
+    // rather than leaving the feed stuck at the end.
+    let swapping = false;
+    let goal = current;
+    const settle = () => {
+      const index = Math.round(feed.scrollTop / height());
+      goal = index;
+      if (swapping) return;
+      if (index !== 0 && index !== last) {
+        rewind(index);
+        return;
+      }
+      swapping = true;
+      const clone = videos[index];
+      const target = twin(index);
+      const real = videos[target];
+      real.preload = "auto";
+      let done = false;
+      const swap = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(deadline);
+        swapping = false;
+        if (Math.round(feed.scrollTop / height()) !== index) return;
+        current = target;
+        goal = target;
+        jump(target);
+        play();
+        rewind(target);
+      };
+      const deadline = window.setTimeout(swap, 300);
+      const ready = () => {
+        if (real.readyState >= 2 && !real.seeking) swap();
+        else real.addEventListener("seeked", swap, { once: true });
+      };
+      if (real.readyState >= 1) {
+        real.currentTime = clone.currentTime;
+        ready();
+      } else {
+        real.addEventListener(
+          "loadedmetadata",
+          () => {
+            real.currentTime = clone.currentTime;
+            ready();
+          },
+          { once: true },
+        );
+        real.load();
+      }
+    };
+
+    feed.addEventListener("scroll", () => {
+      clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(settle, 120);
+    });
+    feed.addEventListener("scrollend", () => {
+      clearTimeout(settleTimer);
+      settle();
+    });
+
+    const pageObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          const video = entry.target as HTMLVideoElement;
+          const index = videos.indexOf(video);
+          if (entry.intersectionRatio >= 0.6) activate(index);
+        });
+      },
+      { root: feed, threshold: 0.6 },
+    );
+    videos.forEach((video) => pageObserver.observe(video));
+
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) play();
+      else videos[current].pause();
+    }).observe(feed);
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) videos[current].pause();
+      else play();
+    });
+
+    new ResizeObserver(() => jump(current)).observe(feed);
+    jump(current);
+
+    // Counts from the video already being slid to, so a swipe made mid-slide
+    // goes one further rather than repeating the same one.
+    const step = (direction: number) => {
+      const moving = Math.abs(feed.scrollTop - goal * height()) < height();
+      const from = moving ? goal : Math.round(feed.scrollTop / height());
+      const target = Math.min(last, Math.max(0, from + direction));
+      goal = target;
+      feed.scrollTo({
+        top: target * height(),
+        behavior: reduced.matches ? "auto" : "smooth",
+      });
+    };
+
+    // One video per wheel or trackpad gesture. A trackpad keeps sending
+    // momentum events for a second or more after the fingers lift; those only
+    // ever shrink, so they're swallowed. A delta that grows again, or turns
+    // around, is a new swipe and moves on straight away.
+    let wheelDelta = 0;
+    let wheelLocked = false;
+    let wheelLockedAt = 0;
+    let wheelLast = 0;
+    let wheelTimer = 0;
+    feed.addEventListener(
+      "wheel",
+      (event) => {
+        if (Math.abs(event.deltaY) < Math.abs(event.deltaX)) return;
+        event.preventDefault();
+        const size = Math.abs(event.deltaY);
+        const now = performance.now();
+        if (
+          wheelLocked &&
+          now - wheelLockedAt > 300 &&
+          (size > wheelLast * 1.5 ||
+            Math.sign(event.deltaY) !== Math.sign(wheelDelta))
+        ) {
+          wheelLocked = false;
+          wheelDelta = 0;
+        }
+        wheelLast = size;
+        clearTimeout(wheelTimer);
+        wheelTimer = window.setTimeout(() => {
+          wheelLocked = false;
+          wheelDelta = 0;
+        }, 200);
+        if (wheelLocked) return;
+        wheelDelta += event.deltaY;
+        if (Math.abs(wheelDelta) < 30) return;
+        wheelLocked = true;
+        wheelLockedAt = now;
+        step(Math.sign(wheelDelta));
+      },
+      { passive: false },
+    );
+
+    const keys: Record<string, number> = {
+      ArrowDown: 1,
+      PageDown: 1,
+      ArrowUp: -1,
+      PageUp: -1,
+    };
+    feed.addEventListener("keydown", (event) => {
+      const direction = keys[event.key];
+      if (!direction) return;
+      event.preventDefault();
+      step(direction);
+    });
+
+    // Reduced motion, or autoplay blocked: a tap plays or pauses.
+    feed.addEventListener("click", () => {
+      const video = videos[current];
+      if (!reduced.matches && !feed.hasAttribute("data-paused")) return;
+      if (video.paused) video.play().catch(() => {});
+      else video.pause();
+      feed.toggleAttribute("data-paused", video.paused);
+    });
+  });
+</script>

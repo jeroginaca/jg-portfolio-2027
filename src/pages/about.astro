@@ -1,0 +1,58 @@
+---
+import { aboutHeading, aboutText } from "@/data/about";
+import Layout from "@/layouts/BaseLayout.astro";
+import HeroHome from "@/components/section/HeroHome.astro";
+import AboutContent from "@/components/content/AboutContent.astro";
+import VideoFeed from "@/components/content/VideoFeed.astro";
+import { videos } from "@/data/videos";
+import { cv } from "@/data/cv";
+import aboutPortrait from "@/assets/images/about-portrait.jpg";
+import aboutCover from "@/assets/images/about-cover.jpg";
+import FeedMobile from "@/components/section/FeedMobile.astro";
+import { roles } from "@/data/roles";
+import { projects } from "@/data/projects";
+---
+
+<Layout title="About" nav={false} footer={false}>
+  {/* Hero */}
+  <HeroHome
+    mobile={false}
+    name="Jerónimo Ginaca"
+    clock={false}
+    links={[
+      { label: "Roles", href: "/" },
+      { label: "About", href: "/about", current: true },
+      { label: "Playground", href: "/playground" },
+    ]}
+    email="jeroginaca@gmail.com"
+    caption="Swipe"
+    layout="flow"
+  >
+    <VideoFeed slot="side" videos={videos} />
+    <AboutContent
+      heading={aboutHeading}
+      text={aboutText}
+      portrait={aboutPortrait}
+      portraitAlt="Jerónimo Ginaca"
+      sections={cv}
+    />
+  </HeroHome>
+
+  {/* Mobile feed */}
+  <FeedMobile
+    name="Jerónimo Ginaca"
+    roles={roles.map((role) => ({
+      ...role,
+      page: role.detail === false ? undefined : `/roles/${role.slug}`,
+    }))}
+    heading={aboutHeading}
+    text={aboutText}
+    portrait={aboutCover}
+    portraitAlt="Jerónimo Ginaca"
+    cv={cv}
+    videos={videos}
+    projects={projects}
+    start="about"
+  />
+
+</Layout>

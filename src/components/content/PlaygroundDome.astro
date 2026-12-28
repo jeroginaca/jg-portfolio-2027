@@ -1,0 +1,1528 @@
+---
+import { getImage } from "astro:assets";
+import type { HTMLAttributes } from "astro/types";
+import type { Project } from "@/data/projects";
+import ArrowDiagonal from "@/assets/icons/arrow-diagonal.svg";
+
+interface Props extends HTMLAttributes<"div"> {
+  /** Set to `false` to omit the component. */
+  render?: boolean;
+  /** Projects shown in the grid. They repeat to fill it in every direction. */
+  projects: Project[];
+  /** Clicking a card opens an overlay with the project's details. When off, the card opens the project's site in a new tab. */
+  overlay?: boolean;
+}
+
+const {
+  render = true,
+  projects,
+  overlay = false,
+  class: className,
+  ...rest
+} = Astro.props;
+
+const items = await Promise.all(
+  (projects ?? []).map(async (project) => {
+    const [card, large] = project.poster
+      ? await Promise.all([
+          getImage({ src: project.poster, width: 960, format: "webp" }),
+          getImage({ src: project.poster, width: 1920, format: "webp" }),
+        ])
+      : [null, null];
+    return {
+      title: project.title,
+      category: project.category ?? "",
+      year: project.year ?? "",
+      description: project.description ?? "",
+      url: project.url,
+      video: project.video ?? "",
+      poster: card?.src ?? "",
+      posterLarge: large?.src ?? "",
+    };
+  }),
+);
+
+const id = `playground-dome-${Math.random().toString(36).slice(2, 8)}`;
+---
+
+{render && items.length > 0 && (
+  <div
+    class:list={["playground-dome_wrap", className]}
+    data-projects={JSON.stringify(items)}
+    data-overlay={overlay ? "" : undefined}
+    {...rest}
+  >
+    <div
+      class="playground-dome_viewport"
+      role="region"
+      aria-label="Project gallery. Drag or scroll to explore. Tab to a project and press Enter to open it."
+    >
+      <canvas class="playground-dome_canvas" aria-hidden="true" />
+      <span class="playground-dome_gap" aria-hidden="true" />
+    </div>
+    <ul class="playground-dome_index" aria-label="Projects">
+      {items.map((item, index) => (
+        <li>
+          <article>
+            <h2>{item.title}</h2>
+            {(item.category || item.year) && (
+              <p>{[item.category, item.year].filter(Boolean).join(", ")}</p>
+            )}
+            {item.description && <p>{item.description}</p>}
+            {overlay && (
+              <button
+                class="playground-dome_open"
+                type="button"
+                data-index={index}
+              >
+                Open {item.title}
+              </button>
+            )}
+            <a
+              class="playground-dome_link"
+              href={item.url}
+              data-index={overlay ? undefined : index}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Visit {item.title} (opens in a new tab)
+            </a>
+          </article>
+        </li>
+      ))}
+    </ul>
+    <dialog
+      class="playground-dome_dialog theme-dark"
+      aria-labelledby={`${id}-title`}
+    >
+      <div class="playground-dome_dim" />
+      <div class="playground-dome_panel">
+        <a
+          class="playground-dome_media"
+          href={items[0]?.url}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <img class="playground-dome_media-poster" alt="" decoding="async" />
+          <video
+            class="playground-dome_media-video"
+            muted
+            loop
+            playsinline
+            preload="none"
+            aria-hidden="true"
+            tabindex="-1"
+          />
+          <span class="sr-only">Visit site (opens in a new tab)</span>
+        </a>
+        <div class="playground-dome_info">
+          <div class="playground-dome_info-top text-style-small">
+            <button
+              class="playground-dome_close"
+              type="button"
+              aria-label="Close"
+              autofocus
+            >
+              ✕
+            </button>
+          </div>
+          <div class="playground-dome_info-foot">
+            <div class="playground-dome_info-body">
+              <h2
+                class="playground-dome_info-title text-style-h5"
+                id={`${id}-title`}
+              >
+                {items[0]?.title}
+              </h2>
+              <p class="playground-dome_info-text text-style-small">
+                {items[0]?.description}
+              </p>
+            </div>
+            <a
+              class="playground-dome_visit text-style-small"
+              href={items[0]?.url}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Visit site <ArrowDiagonal aria-hidden="true" />
+            </a>
+          </div>
+        </div>
+      </div>
+    </dialog>{" "}
+  </div>
+)}
+
+<style is:global>
+  @layer components {
+    .playground-dome_wrap {
+      /* Tuning: columns across, gutter, and the shape of cards without a
+         poster (cards with one take the image's aspect ratio) */
+      --_across: 2.3;
+      --_ratio: 1.5;
+      --_gap: 1.5rem;
+      /* stylelint-disable-next-line lumos/theme-color-not-swatch */
+      --_void: var(--dark-1000);
+      --_fade-in: 400ms;
+      /* Switch mode: in a light theme, the space behind the cards is grey */
+      :where(.theme-light) & {
+        --_void: var(--background-3);
+      }
+      --_open-duration: 700ms;
+      --_open-ease: cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+      flex: 1;
+      min-height: 20rem;
+      @media (width < 48rem) {
+        --_across: 1.7;
+      }
+    }
+
+    /* Grid */
+    .playground-dome_viewport {
+      position: absolute;
+      inset: 0;
+      overflow: clip;
+      border-radius: var(--radius-small);
+      background-color: var(--_void);
+      transition: background-color var(--hover-duration) var(--hover-ease);
+      touch-action: none;
+      user-select: none;
+      cursor: grab;
+      &.is-dragging {
+        cursor: grabbing;
+      }
+    }
+    .playground-dome_canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--_fade-in) ease;
+      .playground-dome_wrap.is-ready & {
+        opacity: 1;
+      }
+    }
+    .playground-dome_gap {
+      position: absolute;
+      width: var(--_gap);
+      height: 0;
+      visibility: hidden;
+    }
+
+    /* Accessible index: hidden until a control in it is focused */
+    .playground-dome_index {
+      position: absolute;
+      inset: auto auto var(--space-3) var(--space-3);
+      z-index: 1;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      & h2,
+      & p {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+    }
+    .playground-dome_open,
+    .playground-dome_link {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+      &:focus-visible {
+        width: auto;
+        height: auto;
+        padding: var(--space-1) var(--space-2);
+        clip-path: none;
+        border: 0;
+        border-radius: var(--radius-small);
+        background-color: var(--text);
+        color: var(--background);
+        font: inherit;
+        text-decoration: none;
+        outline: none;
+      }
+    }
+
+    /* Fallback without WebGL: show the index as a list */
+    .playground-dome_wrap.is-fallback {
+      & .playground-dome_index {
+        inset: var(--space-7) var(--space-3) auto;
+        display: grid;
+        gap: var(--space-4);
+        & h2,
+        & p,
+        & .playground-dome_link {
+          position: static;
+          width: auto;
+          height: auto;
+          clip-path: none;
+          white-space: normal;
+        }
+        & .playground-dome_open {
+          display: none;
+        }
+      }
+    }
+
+    /* Overlay */
+    .playground-dome_dialog {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      max-width: none;
+      height: 100%;
+      max-height: none;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      overflow: visible;
+      background: transparent;
+      color: var(--text);
+      &::backdrop {
+        background: transparent;
+      }
+    }
+    .playground-dome_dim {
+      position: fixed;
+      border-radius: var(--radius-small);
+      background-color: color-mix(in srgb, var(--background) 75%, transparent);
+    }
+    .playground-dome_panel {
+      position: fixed;
+      border-radius: var(--radius-small);
+      overflow: clip;
+      background-color: var(--background-2);
+    }
+    .playground-dome_media {
+      position: absolute;
+      inset: 0;
+      display: block;
+      overflow: clip;
+    }
+    .playground-dome_media-poster,
+    .playground-dome_media-video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .playground-dome_info {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-5);
+      padding: var(--space-3);
+      overflow: auto;
+      pointer-events: none;
+      background:
+        radial-gradient(
+          circle at top right,
+          color-mix(in srgb, var(--background) 60%, transparent),
+          transparent 7rem
+        ),
+        linear-gradient(
+          to top,
+          var(--background),
+          color-mix(in srgb, var(--background) 85%, transparent) 20%,
+          transparent 55%
+        );
+      color: var(--text);
+      line-height: var(--line-height-compact);
+      & :is(a, button) {
+        pointer-events: auto;
+      }
+    }
+    .playground-dome_info-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: var(--space-5);
+      @media (width < 48rem) {
+        flex-direction: column;
+        align-items: start;
+        gap: var(--space-4);
+      }
+    }
+    .playground-dome_info-top {
+      display: flex;
+      justify-content: end;
+      align-items: start;
+      gap: var(--space-3);
+    }
+    .playground-dome_close {
+      flex: none;
+      margin: calc(var(--space-2) * -1);
+      padding: var(--space-2);
+      border: 0;
+      background: none;
+      color: inherit;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .playground-dome_info-body {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+    .playground-dome_info-title {
+      line-height: var(--line-height-small);
+    }
+    .playground-dome_info-text {
+      color: var(--text-2);
+      max-width: 40ch;
+    }
+    .playground-dome_visit {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35em;
+      flex: none;
+      color: inherit;
+      text-decoration: none;
+      & svg {
+        width: 0.7em;
+        height: 0.7em;
+        transition: translate var(--hover-duration) var(--hover-ease);
+        & path {
+          stroke: currentcolor;
+        }
+      }
+      &:hover svg {
+        translate: 0.15em -0.15em;
+      }
+    }
+  }
+</style>
+
+<script>
+  import {
+    Color,
+    Group,
+    Mesh,
+    PerspectiveCamera,
+    PlaneGeometry,
+    Raycaster,
+    SRGBColorSpace,
+    Scene,
+    ShaderMaterial,
+    Texture,
+    TextureLoader,
+    CanvasTexture,
+    VideoTexture,
+    Vector2,
+    Vector3,
+    WebGLRenderer,
+  } from "three";
+
+  /* Tuning */
+  const CAMERA = 1.6; // camera distance × panel width; lower = stronger perspective
+  const CORNER = 4; // tile corner radius, px
+  // The ball under the towel
+  const BALL_RADIUS = 0.8; // bump radius (Gaussian σ), in card widths
+  const BALL_HEIGHT = 0.25; // bump height toward the viewer, in card widths
+  const BALL_FOLLOW = 0.12; // glide toward the cursor per 60fps frame (light too)
+  const BALL_RISE = 130; // ms time constant: rises / sinks in about 0.4s
+  // Spotlight (centred on the ball)
+  const DIM = 0.3; // how much image shows through the veil at the edge / at rest
+  const SPOT_RADIUS = 0.4; // spotlight radius × panel width
+  const SPOT_CORE = 0.1; // fraction of the radius at full brightness
+  const SPOT_FADE = 100; // ms time constant; light fades in/out in about 0.3s
+  // Motion: input moves a target offset; the grid follows it smoothly.
+  const FOLLOW = 10; // per second: offset += (target − offset)·(1 − e^(−dt·10))
+  const FOLLOW_SMOOTH = 25; // per second: a short second stage that keeps the
+  // speed continuous when wheel events arrive in bursts (~40ms)
+  const MOMENTUM_FRICTION = 0.9; // release velocity kept per 60fps frame (~0.6s)
+  const MOMENTUM_STOP = 0.01; // px/ms below which the glide stops
+  const RELEASE_WINDOW = 80; // ms of pointer movement used for release velocity
+  const DRAG_THRESHOLD = 6; // px before a press becomes a drag
+  const SEGMENTS_X = 24; // each card is subdivided so it can bend
+  const SEGMENTS_Y = 16;
+  const MAX_DPR = 2;
+
+  // World units are px of the flat grid. Every vertex is pushed toward the
+  // camera by one Gaussian bump in world space, so the whole grid (cards and
+  // gutters) bends as one continuous sheet.
+  const VERTEX = /* glsl */ `
+    uniform vec2 uBall;
+    uniform float uBallRadius;
+    uniform float uBallHeight;
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      vec4 world = modelMatrix * vec4(position, 1.0);
+      vec2 d = world.xy - uBall;
+      world.z += uBallHeight * exp(-dot(d, d) / (2.0 * uBallRadius * uBallRadius));
+      gl_Position = projectionMatrix * viewMatrix * world;
+    }
+  `;
+
+  const FRAGMENT = /* glsl */ `
+    uniform sampler2D uMap;
+    uniform float uImageAspect;
+    uniform vec2 uTilePx;
+    uniform float uCorner;
+    uniform vec2 uSpot; // spotlight centre, in drawing-buffer px
+    uniform float uSpotRadius; // px
+    uniform float uSpotOn; // 0 = resting dark, 1 = lit
+    uniform float uDim;
+    uniform vec3 uVoid; // background behind the cards, sRGB
+    varying vec2 vUv;
+
+    void main() {
+      // Cover-fit the image into the tile.
+      float tileAspect = uTilePx.x / uTilePx.y;
+      vec2 fit = tileAspect > uImageAspect
+        ? vec2(1.0, uImageAspect / tileAspect)
+        : vec2(tileAspect / uImageAspect, 1.0);
+      vec3 color = texture2D(uMap, (vUv - 0.5) * fit + 0.5).rgb;
+
+      // Rounded corners, fading to the black gutter.
+      vec2 p = (vUv - 0.5) * uTilePx;
+      vec2 q = abs(p) - (uTilePx * 0.5 - uCorner);
+      float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uCorner;
+      float edge = fwidth(d);
+      float inside = 1.0 - smoothstep(-edge, edge, d);
+
+      gl_FragColor = vec4(color, 1.0);
+      #include <colorspace_fragment>
+      // Screen-space spotlight, per pixel: full in the middle, a smoothstep
+      // falloff to uDim at the radius. Applied after the sRGB conversion so
+      // 0.15 reads as 15% of the image showing through the veil.
+      float dist = distance(gl_FragCoord.xy, uSpot);
+      float light = 1.0 - smoothstep(uSpotRadius * ${SPOT_CORE.toFixed(2)}, uSpotRadius, dist);
+      float brightness = mix(uDim, 1.0, light * uSpotOn);
+      // The veil is the background colour: dark mode dims toward black,
+      // light mode washes out toward off-white. Corners fade into it too.
+      gl_FragColor.rgb = mix(uVoid, gl_FragColor.rgb, brightness * inside);
+    }
+  `;
+
+  type Item = {
+    title: string;
+    category: string;
+    year: string;
+    description: string;
+    url: string;
+    video: string;
+    poster: string;
+    posterLarge: string;
+  };
+
+  type Slot = {
+    mesh: Mesh;
+    material: ShaderMaterial;
+    cell: string;
+    project: number;
+    c: number; // column, and the card's place in it
+    k: number;
+    y: number; // centre, px down the flat grid
+    h: number; // tile height, px
+    size: Vector2; // tile size for the shader
+  };
+
+  const mod = (value: number, range: number) =>
+    ((value % range) + range) % range;
+
+  const mount = (wrap: HTMLElement) => {
+    if (wrap.hasAttribute("data-ready")) return;
+    wrap.setAttribute("data-ready", "");
+
+    const items: Item[] = JSON.parse(wrap.dataset.projects || "[]");
+    const viewport = wrap.querySelector<HTMLElement>(
+      ".playground-dome_viewport",
+    );
+    const canvas = wrap.querySelector<HTMLCanvasElement>(
+      ".playground-dome_canvas",
+    );
+    const gapProbe = wrap.querySelector<HTMLElement>(".playground-dome_gap");
+    const dialog = wrap.querySelector<HTMLDialogElement>(
+      ".playground-dome_dialog",
+    );
+    if (!items.length || !viewport || !canvas || !gapProbe || !dialog) return;
+    const overlay = wrap.hasAttribute("data-overlay");
+
+    let renderer: WebGLRenderer;
+    try {
+      renderer = new WebGLRenderer({
+        canvas,
+        antialias: true,
+        alpha: false,
+        powerPreference: "high-performance",
+      });
+    } catch {
+      wrap.classList.add("is-fallback");
+      return;
+    }
+    renderer.outputColorSpace = SRGBColorSpace;
+    renderer.setClearColor(0x000000, 1); // replaced by --_void once ready
+
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const finePointer = matchMedia("(hover: hover) and (pointer: fine)");
+    // The spotlight follows a hovering mouse. In the mobile feed, or on a
+    // screen that can't hover, the dome stays fully lit and only drags.
+    const mobile = Boolean(wrap.closest(".feed-mobile_wrap"));
+    const hoverable = () => finePointer.matches && !mobile;
+    const count = items.length;
+    // Every column runs through the projects in the same order, taking
+    // every `step`-th one, so projects listed one after another are never
+    // stacked on each other: (step × card) mod count.
+    const step = (() => {
+      const gcd = (x: number, y: number): number => (y ? gcd(y, x % y) : x);
+      let pick = 1;
+      let top = -1;
+      for (let b = 1; b < count; b++) {
+        if (gcd(b, count) !== 1) continue;
+        // How far down the column the next project in the list sits.
+        let next = 1;
+        while (mod(b * next, count) !== 1) next++;
+        const apart = Math.min(next, count - next);
+        if (apart > top) {
+          top = apart;
+          pick = b;
+        }
+      }
+      return pick;
+    })();
+
+    const scene = new Scene();
+    const grid = new Group();
+    scene.add(grid);
+    // Shared by every card: the spotlight and the ball.
+    const shared = {
+      uSpot: { value: new Vector2() },
+      uSpotRadius: { value: 1 },
+      uSpotOn: { value: 0 },
+      uDim: { value: hoverable() ? DIM : 1 },
+      uBall: { value: new Vector2() },
+      uBallRadius: { value: 1 },
+      uBallHeight: { value: 0 },
+      uVoid: { value: new Vector3() },
+    };
+    // Background colour, read from --_void and faded when the mode changes.
+    const tint = {
+      from: new Color(0x000000),
+      to: new Color(0x000000),
+      now: new Color(0x000000),
+      t: 1,
+    };
+    const readVoid = (fade: boolean) => {
+      const value = getComputedStyle(wrap).getPropertyValue("--_void").trim();
+      if (!value) return;
+      tint.from.copy(tint.now);
+      tint.to.set(value);
+      tint.t = fade && !reduced.matches ? 0 : 1;
+    };
+    const VOID_FADE = 200; // ms, matches --hover-duration
+    const camera = new PerspectiveCamera(50, 1, 1, 10000);
+    const geometry = new PlaneGeometry(1, 1, SEGMENTS_X, SEGMENTS_Y);
+    const raycaster = new Raycaster();
+    const pointer = new Vector2();
+
+    let textures: Texture<unknown>[] = [];
+    let ready = false;
+
+    // Grid offset in px (screen axes). Input moves `target`; rendering only
+    // ever uses `current`.
+    const target = { x: 0, y: 0 };
+    const eased = { x: 0, y: 0 }; // first follow stage
+    const current = { x: 0, y: 0 };
+    let width = 0;
+    let height = 0;
+    let distance = 1; // camera to the flat grid, px
+    let tileW = 1;
+    let cellW = 1;
+    let gap = 0;
+    let ratio = 1.5; // cards without a poster
+    // Masonry: columns share a width; each card is as tall as its image's
+    // aspect ratio needs. Every column is the same strip of cards, slid
+    // down by `shift` from the column on its left, so all neighbouring
+    // columns line up the same way. `tops` holds where each card of one
+    // run starts; `span` is the run's height.
+    let tops: number[] = [0];
+    let span = 1;
+    let shift = 0;
+    const pool: Slot[] = []; // every card made so far
+    const active = new Map<string, Slot>(); // cards placed on the grid
+    const free: Slot[] = [];
+    let frame = 0;
+    let last = 0;
+    let onScreen = true;
+    let openSlot: Slot | null = null;
+
+    /* Pool */
+    const makeSlot = (): Slot => {
+      const size = new Vector2(1, 1);
+      const material = new ShaderMaterial({
+        vertexShader: VERTEX,
+        fragmentShader: FRAGMENT,
+        uniforms: {
+          uMap: { value: null },
+          uImageAspect: { value: 1 },
+          uTilePx: { value: size },
+          uCorner: { value: CORNER },
+          ...shared,
+        },
+      });
+      const mesh = new Mesh(geometry, material);
+      // The bump moves vertices; culling is done by the grid itself.
+      mesh.frustumCulled = false;
+      mesh.visible = false;
+      grid.add(mesh);
+      const slot: Slot = {
+        mesh,
+        material,
+        cell: "",
+        project: -1,
+        c: 0,
+        k: 0,
+        y: 0,
+        h: 1,
+        size,
+      };
+      mesh.userData.slot = slot;
+      pool.push(slot);
+      return slot;
+    };
+
+    const assign = (slot: Slot, project: number) => {
+      if (slot.project === project) return;
+      slot.project = project;
+      slot.material.uniforms.uMap.value = textures[project];
+      slot.material.uniforms.uImageAspect.value = aspect(project);
+    };
+
+    /* Layout */
+    const measure = () => {
+      width = viewport.clientWidth;
+      height = viewport.clientHeight;
+      if (!width || !height) return;
+      const style = getComputedStyle(wrap);
+      const across = parseFloat(style.getPropertyValue("--_across")) || 2;
+      ratio = parseFloat(style.getPropertyValue("--_ratio")) || 1.5;
+      gap = gapProbe.offsetWidth;
+
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_DPR));
+      renderer.setSize(width, height, false);
+      shared.uSpotRadius.value = width * SPOT_RADIUS * renderer.getPixelRatio();
+
+      // Camera looking straight at the grid, placed so 1 unit = 1px on the
+      // flat sheet. Anything raised toward it draws a little bigger.
+      distance = width * CAMERA;
+      camera.position.set(0, 0, distance);
+      camera.fov = (2 * Math.atan(height / 2 / distance) * 180) / Math.PI;
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+
+      cellW = width / across;
+      tileW = cellW - gap;
+      shared.uBallRadius.value = BALL_RADIUS * tileW;
+      if (textures.length) arrange();
+      active.forEach((slot) => release(slot));
+    };
+
+    // Width over height of a card's image or video.
+    const aspect = (project: number) => {
+      const media = textures[project]?.image as
+        { width: number; height: number } | HTMLVideoElement | undefined;
+      if (media instanceof HTMLVideoElement) {
+        return media.videoWidth / media.videoHeight || ratio;
+      }
+      return media?.width && media.height ? media.width / media.height : ratio;
+    };
+    // Project at a column's k-th card.
+    const projectAt = (k: number) => mod(step * k, count);
+    // Top edge of a column's k-th card.
+    const topOf = (c: number, k: number) =>
+      c * shift + Math.floor(k / count) * span + tops[mod(k, count)];
+    // Build the strip, then pick the slide between columns that keeps
+    // copies of a card, and projects listed one after another, furthest
+    // from touching across the gutter.
+    const arrange = () => {
+      tops = [0];
+      const heights: number[] = [];
+      const start: number[] = [];
+      for (let k = 0; k < count; k++) {
+        const project = projectAt(k);
+        heights[project] = tileW / aspect(project);
+        start[project] = tops[k];
+        tops.push(tops[k] + heights[project] + gap);
+      }
+      span = tops[count];
+      // Clearance between card x in one column and card y in the next.
+      const clearance = (slide: number, x: number, y: number) => {
+        const d = mod(slide + start[y] - start[x], span);
+        return Math.min(d - heights[x], span - d - heights[y]);
+      };
+      // Copies of a card come first: once they clear the gutter, the
+      // slide spaces out projects listed one after another.
+      const score = (slide: number) => {
+        let copies = Infinity;
+        let next = Infinity;
+        for (let x = 0; x < count; x++) {
+          copies = Math.min(copies, clearance(slide, x, x));
+          if (count > 2) {
+            const y = mod(x + 1, count);
+            next = Math.min(
+              next,
+              clearance(slide, x, y),
+              clearance(slide, y, x),
+            );
+          }
+        }
+        return [
+          Math.round(Math.min(copies, gap)),
+          Math.round(Math.min(copies, next)),
+        ];
+      };
+      // Among the best slides, the one nearest a golden-ratio step, so
+      // the same card doesn't line up every other column.
+      const STEPS = 240;
+      const golden = span * 0.382;
+      let best = [-Infinity, -Infinity];
+      shift = 0;
+      for (let i = 0; i < STEPS; i++) {
+        const slide = (span * i) / STEPS;
+        const [first, second] = score(slide);
+        if (
+          first > best[0] ||
+          (first === best[0] &&
+            (second > best[1] ||
+              (second === best[1] &&
+                Math.abs(slide - golden) < Math.abs(shift - golden))))
+        ) {
+          best = [first, second];
+          shift = slide;
+        }
+      }
+    };
+
+    /* Infinite grid: cards are placed in view and recycled once off it */
+    const release = (slot: Slot) => {
+      active.delete(slot.cell);
+      slot.cell = "";
+      slot.mesh.visible = false;
+      free.push(slot);
+    };
+    const place = (c: number, k: number, top: number, cell: string) => {
+      const slot = free.pop() ?? makeSlot();
+      slot.cell = cell;
+      slot.c = c;
+      slot.k = k;
+      // The image depends only on the cell, so a card never changes on screen.
+      const project = projectAt(k);
+      assign(slot, project);
+      slot.h = tileW / aspect(project);
+      slot.y = top + slot.h / 2;
+      slot.size.set(tileW, slot.h);
+      slot.mesh.scale.set(tileW, slot.h, 1);
+      active.set(cell, slot);
+    };
+    const needed = new Set<string>();
+    const fill = () => {
+      // One spare card beyond each edge: raised cards draw a bit larger.
+      const cLo = Math.ceil((-width / 2 - cellW - current.x) / cellW);
+      const cHi = Math.floor((width / 2 + cellW - current.x) / cellW);
+      const yLo = -height / 2 - tileW - current.y;
+      const yHi = height / 2 + tileW - current.y;
+      needed.clear();
+      for (let c = cLo; c <= cHi; c++) {
+        let k = Math.floor((yLo - c * shift) / span) * count;
+        while (topOf(c, k + 1) < yLo) k++;
+        for (let top = topOf(c, k); top <= yHi; top = topOf(c, ++k)) {
+          const cell = `${c},${k}`;
+          needed.add(cell);
+          if (!active.has(cell)) place(c, k, top, cell);
+        }
+      }
+      active.forEach((slot, cell) => {
+        if (!needed.has(cell)) release(slot);
+      });
+    };
+
+    // Spotlight and ball share one smoothed point, in viewport px. `level`
+    // fades the light; `ball.level` raises and lowers the bump.
+    const spot = { x: 0, y: 0, tx: 0, ty: 0, level: 0, on: false };
+    const ball = { level: 0, on: false };
+    // Momentum after release, in px/ms.
+    const velocity = { x: 0, y: 0 };
+
+    // The bump's height (toward the camera) at a world point.
+    const bump = (x: number, y: number) => {
+      const h = shared.uBallHeight.value;
+      if (!h) return 0;
+      const dx = x - shared.uBall.value.x;
+      const dy = y - shared.uBall.value.y;
+      const r = shared.uBallRadius.value;
+      return h * Math.exp(-(dx * dx + dy * dy) / (2 * r * r));
+    };
+
+    const draw = () => {
+      if (!ready || !width) return;
+      fill();
+      active.forEach((slot) => {
+        slot.mesh.position.set(
+          slot.c * cellW + current.x,
+          -(slot.y + current.y),
+          0,
+        );
+        slot.mesh.visible = slot !== openSlot;
+      });
+      // Ball: under the smoothed point, set back so its raised peak (not its
+      // foot) lands under the cursor once perspective is applied.
+      const h = reduced.matches ? 0 : BALL_HEIGHT * tileW * ball.level;
+      const back = (distance - h) / distance;
+      shared.uBallHeight.value = h;
+      shared.uBall.value.set(
+        (spot.x - width / 2) * back,
+        (height / 2 - spot.y) * back,
+      );
+      tint.now
+        .copy(tint.from)
+        .lerp(tint.to, tint.t * tint.t * (3 - 2 * tint.t));
+      renderer.setClearColor(tint.now, 1);
+      const srgb = tint.now.getRGB({ r: 0, g: 0, b: 0 }, SRGBColorSpace);
+      shared.uVoid.value.set(srgb.r, srgb.g, srgb.b);
+      const dpr = renderer.getPixelRatio();
+      shared.uSpot.value.set(spot.x * dpr, (height - spot.y) * dpr);
+      shared.uSpotOn.value = spot.level;
+      renderer.render(scene, camera);
+    };
+
+    // Advance the shared point, the light and the ball. True while moving.
+    const ease = (dt: number) => {
+      const instant = reduced.matches;
+      const glideK = instant ? 1 : 1 - Math.pow(1 - BALL_FOLLOW, dt / 16.67);
+      const fadeK = instant ? 1 : 1 - Math.exp(-dt / SPOT_FADE);
+      const riseK = instant ? 1 : 1 - Math.exp(-dt / BALL_RISE);
+      let moving = false;
+      if (tint.t < 1) {
+        tint.t = Math.min(1, tint.t + dt / VOID_FADE);
+        moving = true;
+      }
+      spot.x += (spot.tx - spot.x) * glideK;
+      spot.y += (spot.ty - spot.y) * glideK;
+      if (Math.hypot(spot.tx - spot.x, spot.ty - spot.y) < 0.2) {
+        spot.x = spot.tx;
+        spot.y = spot.ty;
+      } else moving = true;
+      const level = spot.on ? 1 : 0;
+      spot.level += (level - spot.level) * fadeK;
+      if (Math.abs(level - spot.level) < 0.002) spot.level = level;
+      else moving = true;
+      const rise = ball.on && !instant ? 1 : 0;
+      ball.level += (rise - ball.level) * riseK;
+      if (Math.abs(rise - ball.level) < 0.002) ball.level = rise;
+      else moving = true;
+      return moving;
+    };
+
+    const loop = (time: number) => {
+      frame = 0;
+      if (!onScreen) {
+        last = 0;
+        return;
+      }
+      const dt = Math.min(64, Math.max(1, time - (last || time - 16.67)));
+      last = time;
+
+      // Momentum after a release keeps moving the target, decaying.
+      if (!dragging && (velocity.x || velocity.y)) {
+        moveBy(velocity.x * dt, velocity.y * dt);
+        const decay = Math.pow(MOMENTUM_FRICTION, dt / 16.67);
+        velocity.x *= decay;
+        velocity.y *= decay;
+        if (Math.hypot(velocity.x, velocity.y) < MOMENTUM_STOP) {
+          velocity.x = velocity.y = 0;
+        }
+      }
+      // The grid follows the target on both axes together, so every input
+      // is rounded into one smooth curve.
+      const k1 = reduced.matches ? 1 : 1 - Math.exp((-dt / 1000) * FOLLOW);
+      const k2 = reduced.matches
+        ? 1
+        : 1 - Math.exp((-dt / 1000) * FOLLOW_SMOOTH);
+      eased.x += (target.x - eased.x) * k1;
+      eased.y += (target.y - eased.y) * k1;
+      current.x += (eased.x - current.x) * k2;
+      current.y += (eased.y - current.y) * k2;
+      const following =
+        Math.hypot(target.x - current.x, target.y - current.y) >= 0.02 ||
+        Math.hypot(target.x - eased.x, target.y - eased.y) >= 0.02;
+      if (!following) {
+        eased.x = current.x = target.x;
+        eased.y = current.y = target.y;
+      }
+
+      const easing = ease(dt);
+      draw();
+      const settled =
+        !dragging &&
+        !velocity.x &&
+        !velocity.y &&
+        !following &&
+        !easing &&
+        !playing();
+      if (settled) last = 0;
+      else frame = requestAnimationFrame(loop);
+    };
+    const wake = () => {
+      if (!frame && ready) frame = requestAnimationFrame(loop);
+    };
+
+    /* Hit testing on the bent surface */
+    const hit = new Vector3();
+    const hitSlot = (clientX: number, clientY: number) => {
+      const box = viewport.getBoundingClientRect();
+      pointer.set(
+        ((clientX - box.left) / box.width) * 2 - 1,
+        -((clientY - box.top) / box.height) * 2 + 1,
+      );
+      raycaster.setFromCamera(pointer, camera);
+      const { origin, direction } = raycaster.ray;
+      // March the ray onto the surface z = bump(x, y): a few fixed-point
+      // steps converge because the bump is gentle.
+      let z = 0;
+      for (let i = 0; i < 6; i++) {
+        const t = (z - origin.z) / direction.z;
+        hit.copy(direction).multiplyScalar(t).add(origin);
+        z = bump(hit.x, hit.y);
+      }
+      // The bump only moves points toward the camera, so x/y on the sheet
+      // tell which card (or gutter) was hit.
+      const gx = hit.x - current.x;
+      const gy = -hit.y - current.y;
+      const c = Math.round(gx / cellW);
+      if (Math.abs(gx - c * cellW) > tileW / 2) return null;
+      for (const slot of active.values())
+        if (slot.c === c && Math.abs(gy - slot.y) <= slot.h / 2) return slot;
+      return null;
+    };
+    // Screen rectangle of a card, bump included, for the overlay to grow from.
+    const corner = new Vector3();
+    const tileRect = (slot: Slot) => {
+      const box = viewport.getBoundingClientRect();
+      const cx = slot.c * cellW + current.x;
+      const cy = -(slot.y + current.y);
+      let left = Infinity;
+      let top = Infinity;
+      let right = -Infinity;
+      let bottom = -Infinity;
+      for (const [a, b] of [
+        [-0.5, -0.5],
+        [0.5, -0.5],
+        [-0.5, 0.5],
+        [0.5, 0.5],
+      ]) {
+        const x = cx + a * tileW;
+        const y = cy + b * slot.h;
+        corner.set(x, y, bump(x, y)).project(camera);
+        const px = box.left + ((corner.x + 1) / 2) * box.width;
+        const py = box.top + ((1 - corner.y) / 2) * box.height;
+        left = Math.min(left, px);
+        right = Math.max(right, px);
+        top = Math.min(top, py);
+        bottom = Math.max(bottom, py);
+      }
+      return { left, top, width: right - left, height: bottom - top };
+    };
+
+    /* The ball and light follow the cursor (the light also follows a finger) */
+    const aim = (event: { clientX: number; clientY: number }) => {
+      const box = viewport.getBoundingClientRect();
+      spot.tx = event.clientX - box.left;
+      spot.ty = event.clientY - box.top;
+      // Coming out of darkness: start at the cursor rather than sweep in.
+      if (spot.level < 0.01 && ball.level < 0.01) {
+        spot.x = spot.tx;
+        spot.y = spot.ty;
+      }
+    };
+    const restSpot = () => {
+      // Without a cursor: light the middle of the panel, no bump.
+      spot.tx = width / 2;
+      spot.ty = height / 2;
+      spot.on = !hoverable();
+      ball.on = false;
+      shared.uDim.value = hoverable() ? DIM : 1;
+    };
+    viewport.addEventListener("pointerenter", (event) => {
+      if (event.pointerType !== "mouse" || !hoverable()) return;
+      aim(event);
+      spot.on = true;
+      ball.on = true;
+      wake();
+    });
+    viewport.addEventListener("pointerleave", (event) => {
+      if (event.pointerType !== "mouse" || dragging) return;
+      spot.on = false;
+      ball.on = false;
+      wake();
+    });
+
+    const moveBy = (dx: number, dy: number) => {
+      target.x += dx;
+      target.y += dy;
+    };
+
+    /* Wheel and trackpad: both axes of every event */
+    viewport.addEventListener(
+      "wheel",
+      (event) => {
+        event.preventDefault();
+        const unit =
+          event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? height : 1;
+        velocity.x = velocity.y = 0;
+        moveBy(-event.deltaX * unit, -event.deltaY * unit);
+        wake();
+      },
+      { passive: false },
+    );
+
+    /* Drag: the grid follows the pointer 1:1, then a short glide. The ball
+         stays under the cursor; the grid slides underneath it. */
+    let pressed = false;
+    let dragging = false;
+    let suppressClick = false;
+    let startX = 0;
+    let startY = 0;
+    let lastX = 0;
+    let lastY = 0;
+    let history: { t: number; x: number; y: number }[] = [];
+
+    viewport.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0) return;
+      pressed = true;
+      dragging = false;
+      suppressClick = false;
+      startX = lastX = event.clientX;
+      startY = lastY = event.clientY;
+      history = [{ t: event.timeStamp, x: event.clientX, y: event.clientY }];
+      velocity.x = velocity.y = 0;
+    });
+    viewport.addEventListener("pointermove", (event) => {
+      if (event.pointerType === "mouse" || pressed) {
+        aim(event);
+        if (event.pointerType === "mouse" || dragging) spot.on = true;
+        if (event.pointerType === "mouse" && hoverable()) ball.on = true;
+      }
+      if (!pressed) {
+        wake();
+        return;
+      }
+      if (!dragging) {
+        if (
+          Math.hypot(event.clientX - startX, event.clientY - startY) <
+          DRAG_THRESHOLD
+        )
+          return;
+        dragging = true;
+        suppressClick = true;
+        viewport.classList.add("is-dragging");
+        viewport.setPointerCapture(event.pointerId);
+      }
+      moveBy(event.clientX - lastX, event.clientY - lastY);
+      lastX = event.clientX;
+      lastY = event.clientY;
+      history.push({
+        t: event.timeStamp,
+        x: event.clientX,
+        y: event.clientY,
+      });
+      while (
+        history.length > 2 &&
+        event.timeStamp - history[0].t > RELEASE_WINDOW
+      ) {
+        history.shift();
+      }
+      wake();
+    });
+    const letGo = (event: PointerEvent) => {
+      if (!pressed) return;
+      pressed = false;
+      if (!dragging) return;
+      dragging = false;
+      viewport.classList.remove("is-dragging");
+      if (viewport.hasPointerCapture(event.pointerId)) {
+        viewport.releasePointerCapture(event.pointerId);
+      }
+      // Release velocity from the last ~80ms. If the hand had stopped, none.
+      const now = event.timeStamp;
+      const recent = history.filter((s) => now - s.t <= RELEASE_WINDOW);
+      if (!reduced.matches && recent.length >= 2) {
+        const first = recent[0];
+        const lastSample = recent[recent.length - 1];
+        const span = Math.max(16, lastSample.t - first.t);
+        velocity.x = (lastSample.x - first.x) / span;
+        velocity.y = (lastSample.y - first.y) / span;
+      }
+      if (event.pointerType !== "mouse") restSpot();
+      else if (!viewport.matches(":hover")) {
+        spot.on = false;
+        ball.on = false;
+      }
+      wake();
+    };
+    viewport.addEventListener("pointerup", letGo);
+    viewport.addEventListener("pointercancel", letGo);
+    viewport.addEventListener("click", (event) => {
+      if (suppressClick || !ready) return;
+      const slot = hitSlot(event.clientX, event.clientY);
+      if (!slot || slot.project < 0) return;
+      if (overlay) open(slot);
+      else window.open(items[slot.project].url, "_blank", "noopener");
+    });
+
+    /* Keyboard: the HTML index drives the grid */
+    let focused: Slot | null = null;
+    const nearest = (project: number) => {
+      let best: Slot | null = null;
+      let closest = Infinity;
+      for (const slot of active.values()) {
+        if (slot.project !== project) continue;
+        const d = Math.hypot(slot.c * cellW + current.x, slot.y + current.y);
+        if (d < closest) {
+          closest = d;
+          best = slot;
+        }
+      }
+      return best;
+    };
+    // The overlay's open buttons, or without it the project links.
+    wrap
+      .querySelectorAll<HTMLElement>(".playground-dome_index [data-index]")
+      .forEach((button) => {
+        const project = Number(button.dataset.index);
+        button.addEventListener("focus", () => {
+          focused = nearest(project);
+          if (!focused) return;
+          velocity.x = velocity.y = 0;
+          // Glide that card to the centre.
+          target.x = -focused.c * cellW;
+          target.y = -focused.y;
+          spot.tx = width / 2;
+          spot.ty = height / 2;
+          spot.on = true;
+          wake();
+        });
+        button.addEventListener("blur", () => {
+          restSpot();
+          wake();
+        });
+        // Links open the site themselves.
+        if (!overlay) return;
+        button.addEventListener("click", () => {
+          const slot = focused ?? nearest(project);
+          if (slot) open(slot);
+        });
+      });
+
+    /* Overlay */
+    const dim = dialog.querySelector<HTMLElement>(".playground-dome_dim")!;
+    const panel = dialog.querySelector<HTMLElement>(".playground-dome_panel")!;
+    const media = dialog.querySelector<HTMLAnchorElement>(
+      ".playground-dome_media",
+    )!;
+    const mediaPoster = dialog.querySelector<HTMLImageElement>(
+      ".playground-dome_media-poster",
+    )!;
+    const mediaVideo = dialog.querySelector<HTMLVideoElement>(
+      ".playground-dome_media-video",
+    )!;
+    const info = dialog.querySelector<HTMLElement>(".playground-dome_info")!;
+    const infoTitle = dialog.querySelector<HTMLElement>(
+      ".playground-dome_info-title",
+    )!;
+    const infoText = dialog.querySelector<HTMLElement>(
+      ".playground-dome_info-text",
+    )!;
+    const visit = dialog.querySelector<HTMLAnchorElement>(
+      ".playground-dome_visit",
+    )!;
+    const closeButton = dialog.querySelector<HTMLButtonElement>(
+      ".playground-dome_close",
+    )!;
+
+    let closing = false;
+    const timing = () => {
+      const style = getComputedStyle(wrap);
+      return {
+        duration: parseFloat(style.getPropertyValue("--_open-duration")) || 700,
+        easing:
+          style.getPropertyValue("--_open-ease").trim() ||
+          "cubic-bezier(0.22, 1, 0.36, 1)",
+      };
+    };
+    const box = (
+      rect:
+        DOMRect | { left: number; top: number; width: number; height: number },
+    ) => ({
+      left: `${rect.left}px`,
+      top: `${rect.top}px`,
+      width: `${rect.width}px`,
+      height: `${rect.height}px`,
+    });
+    const stacked = () => matchMedia("(width < 48rem)").matches;
+
+    const finalRect = () => {
+      const area = viewport.getBoundingClientRect();
+      const pad = Math.min(48, area.width * 0.05);
+      const w = Math.min(area.width - pad * 2, 1180);
+      const h = stacked()
+        ? area.height - pad * 2
+        : Math.min(area.height - pad * 2, w * 0.58);
+      return {
+        left: area.left + (area.width - w) / 2,
+        top: area.top + (area.height - h) / 2,
+        width: w,
+        height: h,
+      };
+    };
+
+    const open = (slot: Slot) => {
+      if (dialog.open || slot.project < 0) return;
+      const item = items[slot.project];
+      openSlot = slot;
+
+      infoTitle.textContent = item.title;
+      infoText.textContent = item.description;
+      visit.href = item.url;
+      media.href = item.url;
+      mediaPoster.hidden = !item.posterLarge;
+      if (item.posterLarge) mediaPoster.src = item.posterLarge;
+      if (item.video) {
+        mediaVideo.hidden = false;
+        mediaVideo.src = item.video;
+        mediaVideo.play().catch(() => {});
+      } else {
+        mediaVideo.hidden = true;
+        mediaVideo.removeAttribute("src");
+      }
+
+      const area = viewport.getBoundingClientRect();
+      Object.assign(dim.style, box(area));
+      const to = finalRect();
+      Object.assign(panel.style, box(to));
+      const from = tileRect(slot);
+      dialog.showModal();
+      draw();
+
+      const { duration, easing } = timing();
+      if (reduced.matches) {
+        panel.animate({ opacity: [0, 1] }, { duration: 250 });
+        dim.animate({ opacity: [0, 1] }, { duration: 250 });
+        return;
+      }
+      panel.animate([box(from), box(to)], { duration, easing });
+      info.animate(
+        [
+          { opacity: 0, translate: "1.5rem 0" },
+          { opacity: 0, translate: "1.5rem 0", offset: 0.3 },
+          { opacity: 1, translate: "0 0" },
+        ],
+        { duration, easing },
+      );
+      dim.animate({ opacity: [0, 1] }, { duration: duration * 0.6 });
+    };
+
+    const close = () => {
+      if (!dialog.open || closing) return;
+      closing = true;
+      const slot = openSlot;
+      const finish = () => {
+        dialog.close();
+        mediaVideo.pause();
+        openSlot = null;
+        draw();
+        closing = false;
+      };
+      if (reduced.matches || !slot) {
+        const fade = panel.animate({ opacity: [1, 0] }, { duration: 200 });
+        dim.animate({ opacity: [1, 0] }, { duration: 200, fill: "forwards" });
+        fade.onfinish = finish;
+        return;
+      }
+      const { duration, easing } = timing();
+      const to = tileRect(slot);
+      const from = panel.getBoundingClientRect();
+      const shrink = panel.animate([box(from), box(to)], {
+        duration: duration * 0.85,
+        easing,
+        fill: "forwards",
+      });
+      info.animate(
+        { opacity: [1, 0] },
+        { duration: duration * 0.25, fill: "forwards" },
+      );
+      dim.animate(
+        { opacity: [1, 0] },
+        { duration: duration * 0.6, fill: "forwards" },
+      );
+      shrink.onfinish = () => {
+        finish();
+        [panel, info, dim].forEach((el) =>
+          el.getAnimations().forEach((animation) => animation.cancel()),
+        );
+      };
+    };
+
+    closeButton.addEventListener("click", close);
+    dialog.addEventListener("cancel", (event) => {
+      event.preventDefault();
+      close();
+    });
+    dialog.addEventListener("click", (event) => {
+      if (!panel.contains(event.target as Node)) close();
+    });
+
+    /* Size, visibility and first render */
+    const resize = () => {
+      measure();
+      if (!spot.on || !hoverable()) restSpot();
+      draw();
+      wake();
+    };
+    new ResizeObserver(resize).observe(viewport);
+    new IntersectionObserver(([entry]) => {
+      onScreen = entry.isIntersecting;
+      playVideos();
+      if (onScreen) {
+        draw();
+        wake();
+      }
+    }).observe(viewport);
+    reduced.addEventListener("change", () => {
+      playVideos();
+      draw();
+    });
+
+    canvas.addEventListener("webglcontextlost", (event) => {
+      event.preventDefault();
+      ready = false;
+    });
+    canvas.addEventListener("webglcontextrestored", () => {
+      textures.forEach((texture) => (texture.needsUpdate = true));
+      ready = true;
+      draw();
+    });
+
+    // A project without a poster gets a plain card with its title.
+    const placeholder = async (title: string) => {
+      const style = getComputedStyle(wrap);
+      const font = `500 44px ${style.getPropertyValue("--primary-family")}`;
+      await document.fonts.load(font).catch(() => {});
+      const card = document.createElement("canvas");
+      card.width = 960;
+      card.height = 640;
+      const g = card.getContext("2d")!;
+      g.fillStyle = style.getPropertyValue("--dark-800").trim() || "#2a2928";
+      g.fillRect(0, 0, card.width, card.height);
+      g.fillStyle = "rgba(255, 255, 255, 0.55)";
+      g.font = font;
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillText(title, card.width / 2, card.height / 2);
+      return new CanvasTexture(card);
+    };
+
+    // A project with a video plays it, muted and looping, on its card.
+    const videos: HTMLVideoElement[] = [];
+    const clip = (src: string) =>
+      new Promise<Texture<unknown>>((resolve, reject) => {
+        const video = document.createElement("video");
+        video.muted = true;
+        video.loop = true;
+        video.playsInline = true;
+        video.preload = "auto";
+        video.addEventListener(
+          "loadeddata",
+          () => {
+            videos.push(video);
+            resolve(new VideoTexture(video));
+          },
+          { once: true },
+        );
+        video.addEventListener("error", reject, { once: true });
+        video.src = src;
+      });
+    // Videos play while the gallery is on screen, never with reduced motion.
+    const playVideos = () => {
+      for (const video of videos) {
+        if (onScreen && !reduced.matches) video.play().catch(() => {});
+        else video.pause();
+      }
+      wake();
+    };
+    // Keep drawing while a playing video is on a placed card.
+    const playing = () =>
+      videos.length > 0 &&
+      [...active.values()].some((slot) => {
+        const media = textures[slot.project]?.image;
+        return media instanceof HTMLVideoElement && !media.paused;
+      });
+
+    // Load and upload every texture before the first frame, then fade in.
+    const loader = new TextureLoader();
+    const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    Promise.all(
+      items.map((item) => {
+        const still = (): Promise<Texture<unknown>> =>
+          item.poster ? loader.loadAsync(item.poster) : placeholder(item.title);
+        return item.video ? clip(item.video).catch(still) : still();
+      }),
+    )
+      .then((loaded) => {
+        textures = loaded;
+        for (const texture of textures) {
+          texture.colorSpace = SRGBColorSpace;
+          texture.anisotropy = anisotropy;
+          renderer.initTexture(texture);
+        }
+        measure();
+        readVoid(false);
+        tint.now.copy(tint.to);
+        tint.from.copy(tint.to);
+        document.addEventListener("hero-home:mode", () => {
+          readVoid(true);
+          wake();
+        });
+        if (!spot.on) {
+          restSpot();
+          spot.x = spot.tx;
+          spot.y = spot.ty;
+          spot.level = spot.on ? 1 : 0;
+        }
+        ready = true;
+        draw();
+        playVideos();
+        requestAnimationFrame(() => wrap.classList.add("is-ready"));
+      })
+      .catch(() => wrap.classList.add("is-fallback"));
+  };
+
+  // A gallery starts once it is displayed, so a copy hidden at this width
+  // (such as the desktop page's below the mobile feed) never opens WebGL.
+  const waiting = new ResizeObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.contentRect.width || !entry.contentRect.height) continue;
+      waiting.unobserve(entry.target);
+      mount(entry.target as HTMLElement);
+    }
+  });
+  document
+    .querySelectorAll<HTMLElement>(".playground-dome_wrap")
+    .forEach((wrap) => waiting.observe(wrap));
+</script>

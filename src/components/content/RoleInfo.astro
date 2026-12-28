@@ -1,0 +1,228 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"div"> {
+  /** Set to `false` to omit the component. */
+  render?: boolean;
+  /** Role name, the page's main heading. Each word slides up from behind its line on load. */
+  title: string;
+  /** First year, before the dash. */
+  start: string;
+  /** Last year or `Present`, after the dash. */
+  end: string;
+  /** Company name under the title. */
+  company?: string;
+  /** What the company does, in the lighter text style under its name. */
+  sector?: string;
+  /** What the role involved, one line each, numbered at the bottom of the panel. */
+  points?: string[];
+  /** Where "Back" goes. */
+  back?: string;
+}
+
+const {
+  render = true,
+  title,
+  start,
+  end,
+  company,
+  sector,
+  points = [],
+  back = "/",
+  class: className,
+  ...rest
+} = Astro.props;
+
+const words = title.split(" ");
+---
+
+{render && title && (
+  <div class:list={["role-info_wrap", className]} {...rest}>
+    <a class="role-info_back text-style-small" href={back} style="--_r: 0">
+      Back to roles
+    </a>
+
+    <div class="role-info_head">
+      <p class="role-info_dates text-style-small" style="--_r: 1">
+        {start} - {end}
+      </p>
+      <h1 class="role-info_title text-style-h3">
+        {words.map((word, index) => (
+          <>
+            {index > 0 && " "}
+            <span class="role-info_mask">
+              <span class="role-info_word" style={`--_w: ${index}`}>
+                {word}
+              </span>
+            </span>
+          </>
+        ))}
+      </h1>
+      {company && (
+        <div class="role-info_company">
+          <p class="text-style-large" style="--_r: 3">
+            {company}
+          </p>
+          {sector && (
+            <p class="role-info_sector text-style-small" style="--_r: 4">
+              {sector}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+
+    {points.length > 0 && (
+      <ol class="role-info_points">
+        {points.map((point, index) => (
+          <li class="role-info_point" style={`--_r: ${5 + index}`}>
+            <span class="role-info_text">{point}</span>
+            <span class="role-info_count" aria-hidden="true">
+              {String(index + 1).padStart(2, "0")}
+            </span>
+          </li>
+        ))}
+      </ol>
+    )}
+  </div>
+)}
+
+<style is:global>
+  @layer components {
+    .role-info_wrap {
+      --_ease: cubic-bezier(0.16, 1, 0.3, 1);
+      --_reveal-base: 350ms;
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: start;
+      gap: var(--space-7);
+    }
+    .role-info_back {
+      line-height: var(--line-height-compact);
+      color: color-mix(in lab, var(--text) 50%, transparent);
+      transition: color var(--hover-duration) var(--hover-ease);
+      &:is(:hover, :focus-visible) {
+        color: var(--text);
+      }
+    }
+    .role-info_head {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+      margin-top: var(--space-7);
+    }
+    .role-info_dates {
+      line-height: var(--line-height-compact);
+    }
+    .role-info_title {
+      margin: 0;
+      font-weight: var(--primary-medium);
+      line-height: var(--line-height-tight);
+      text-box: none;
+      text-wrap: wrap;
+    }
+    .role-info_mask {
+      display: inline-block;
+      overflow: clip;
+      padding-bottom: 0.12em;
+      margin-bottom: -0.12em;
+      vertical-align: top;
+    }
+    .role-info_word {
+      display: inline-block;
+    }
+    .role-info_company {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-1);
+      margin-top: var(--space-2);
+      line-height: var(--line-height-compact);
+    }
+    .role-info_sector {
+      color: var(--text-2);
+    }
+    .role-info_points {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      margin-top: auto;
+      padding: 0;
+      list-style: none;
+    }
+    /* Rules between points are drawn rather than bordered, so they can sweep in */
+    .role-info_point {
+      position: relative;
+      display: flex;
+      justify-content: space-between;
+      align-items: start;
+      gap: var(--space-6);
+      padding-block: var(--space-4);
+      line-height: var(--line-height-medium);
+      &:first-child {
+        padding-top: 0;
+      }
+      &:last-child {
+        padding-bottom: 0;
+      }
+      & + &::before {
+        content: "";
+        position: absolute;
+        inset: 0 0 auto;
+        height: var(--border-width);
+        background-color: var(--border);
+        transform-origin: left;
+      }
+    }
+    .role-info_text {
+      max-width: 32ch;
+    }
+    .role-info_count {
+      flex: none;
+      color: var(--text-2);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Entrance */
+    @media (prefers-reduced-motion: no-preference) {
+      .role-info_wrap {
+        & :is(.role-info_back, .role-info_dates, .role-info_company > *) {
+          animation: role-info-rise 1000ms var(--_ease) both;
+          animation-delay: calc(var(--_reveal-base) + var(--_r, 0) * 70ms);
+        }
+        & .role-info_point > * {
+          animation: role-info-rise 1000ms var(--_ease) both;
+          animation-delay: calc(var(--_reveal-base) + var(--_r, 0) * 70ms);
+        }
+        & .role-info_word {
+          animation: role-info-mask 1200ms cubic-bezier(0.19, 1, 0.22, 1) both;
+          animation-delay: calc(var(--_reveal-base) + var(--_w, 0) * 80ms);
+        }
+        & .role-info_point::before {
+          animation: role-info-draw 1400ms cubic-bezier(0.76, 0, 0.24, 1) both;
+          animation-delay: calc(
+            var(--_reveal-base) + var(--_r, 0) * 70ms - 150ms
+          );
+        }
+      }
+    }
+    @keyframes role-info-rise {
+      from {
+        opacity: 0;
+        translate: 0 1.25rem;
+        filter: blur(0.375rem);
+      }
+    }
+    @keyframes role-info-mask {
+      from {
+        translate: 0 110%;
+        rotate: 4deg;
+      }
+    }
+    @keyframes role-info-draw {
+      from {
+        scale: 0 1;
+      }
+    }
+  }
+</style>

@@ -1,0 +1,649 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import type { ImageMetadata } from "astro";
+import Img from "@/components/media/Img.astro";
+import AboutContent from "@/components/content/AboutContent.astro";
+import PlaygroundDome from "@/components/content/PlaygroundDome.astro";
+import MobileBar from "@/components/content/MobileBar.astro";
+import type { CvSection } from "@/data/cv";
+import type { Video } from "@/data/videos";
+import type { Project } from "@/data/projects";
+
+type Role = {
+  label: string;
+  title: string;
+  /** Background image of the role's slide. */
+  image: ImageMetadata;
+  /** Tint over the image, as a CSS color such as `var(--plum-900)`. */
+  tint: string;
+  /** Tint strength, from 0 to 100. */
+  tintOpacity: number;
+  /** Opened in a new tab by tapping the slide, when the role has no `page`. */
+  href?: string;
+  /** Page with the role's details, opened by tapping the slide. */
+  page?: string;
+};
+
+type Section = "roles" | "about" | "playground";
+
+interface Props extends HTMLAttributes<"section"> {
+  /** Set to `false` to omit the component. */
+  render?: boolean;
+  /** Name in the top bar and the menu. */
+  name: string;
+  /** Roles in the first panel, current first, one slide each. The first one's title sits under the name in the menu. */
+  roles: Role[];
+  /** About intro heading. Use `\n` for a line break. */
+  heading: string;
+  /** Paragraph below the about heading. */
+  text?: string;
+  /** Portrait on the about intro slide. */
+  portrait?: ImageMetadata;
+  /** Describes the portrait for screen readers. */
+  portraitAlt?: string;
+  /** CV sections, swiped through after the intro. */
+  cv?: CvSection[];
+  /** Videos after the CV, swiped through sideways in one panel. */
+  videos?: Video[];
+  /** Projects in the playground, the last panel. Scrolling past it returns to the roles. */
+  projects?: Project[];
+  /** Panel the feed opens on, so each page's address lands on its own part. */
+  start?: Section;
+}
+
+const {
+  render = true,
+  name,
+  roles,
+  heading,
+  text,
+  portrait,
+  portraitAlt,
+  cv = [],
+  videos = [],
+  projects = [],
+  start = "roles",
+  class: className,
+  ...rest
+} = Astro.props;
+
+const current = roles?.[0]?.title;
+---
+
+{render && name && roles?.length > 0 && (
+  <section
+    class:list={["feed-mobile_wrap", className]}
+    data-start={start}
+    {...rest}
+  >
+    <MobileBar name={name} subtitle={current} current={start} />
+
+    <div class="feed-mobile_track">
+      {/* Roles */}
+      <div
+        class="feed-mobile_panel feed-mobile_roles theme-dark"
+        data-section="roles"
+      >
+        <div
+          class="feed-mobile_reel"
+          role="region"
+          aria-roledescription="carousel"
+          aria-label="Roles"
+          tabindex="0"
+          data-carousel
+        >
+          {roles.map((role, index) => {
+            const Tag = role.page || role.href ? "a" : "div";
+            return (
+              <Tag
+                class="feed-mobile_slide"
+                href={role.page ?? role.href}
+                target={!role.page && role.href ? "_blank" : undefined}
+                rel={
+                  !role.page && role.href ? "noopener noreferrer" : undefined
+                }
+                aria-label={`${role.label} ${role.title}`}
+                style={`--_tint: color-mix(in lab, ${role.tint} ${role.tintOpacity}%, transparent)`}
+              >
+                <Img
+                  src={role.image}
+                  fill
+                  loading={index === 0 ? "eager" : "lazy"}
+                  fetchPriority={index === 0 ? "high" : "auto"}
+                />
+                <span class="feed-mobile_role" aria-hidden="true">
+                  <span class="text-style-small">{role.label}</span>
+                  <span class="feed-mobile_title text-style-h4">
+                    {role.title}
+                  </span>
+                </span>
+              </Tag>
+            );
+          })}
+        </div>
+        {roles.length > 1 && (
+          <div class="feed-mobile_dots text-style-small" aria-hidden="true">
+            {roles.map((_, index) => (
+              <span
+                class:list={["feed-mobile_dot", index === 0 && "is-active"]}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* About */}
+      <div
+        class="feed-mobile_panel feed-mobile_about theme-light"
+        data-section="about"
+      >
+        <AboutContent
+          variant="slides"
+          heading={heading}
+          text={text}
+          portrait={portrait}
+          portraitAlt={portraitAlt}
+          sections={cv}
+        />
+      </div>
+
+      {/* Videos */}
+      {videos.length > 0 && (
+        <div
+          class="feed-mobile_panel feed-mobile_clips theme-dark"
+          data-section="about"
+        >
+          <div
+            class="feed-mobile_reel"
+            role="region"
+            aria-roledescription="carousel"
+            aria-label="Videos"
+            tabindex="0"
+            data-carousel
+          >
+            {videos.map((video) => (
+              <div class="feed-mobile_slide">
+                <video
+                  class="feed-mobile_video"
+                  src={video.src}
+                  poster={video.poster}
+                  aria-label={video.alt}
+                  preload="none"
+                  style={video.position && `--_position: ${video.position}`}
+                  muted
+                  loop
+                  playsinline
+                  disablepictureinpicture
+                />
+              </div>
+            ))}
+          </div>
+          {videos.length > 1 && (
+            <div class="feed-mobile_dots text-style-small" aria-hidden="true">
+            {videos.map((_, index) => (
+              <span
+                class:list={["feed-mobile_dot", index === 0 && "is-active"]}
+              />
+            ))}
+          </div>
+          )}
+        </div>
+      )}
+
+      {/* Playground */}
+      {projects.length > 0 && (
+        <div
+          class="feed-mobile_panel feed-mobile_playground theme-dark"
+          data-section="playground"
+        >
+          <PlaygroundDome projects={projects} />
+        </div>
+      )}
+    </div>
+
+    {/* Fixed like the bar: "Swipe" on the sideways panels, "Back to roles" on the playground */}
+    <button
+      class="feed-mobile_tab theme-light text-style-small"
+      type="button"
+      tabindex="-1"
+      aria-hidden="true"
+    >
+      Swipe
+    </button>
+  </section>
+)}
+
+<style is:global>
+  @layer components {
+    /* Layout */
+    .feed-mobile_wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-1);
+      height: 100dvh;
+      /* Whole pixels, so a slide never shows a sliver of the one before */
+      padding: round(var(--space-1), 1px);
+      overflow: clip;
+      letter-spacing: var(--letter-spacing-snug);
+      & :is(p, a, button, span) {
+        letter-spacing: inherit;
+      }
+      @media (width >= 64rem) {
+        display: none;
+      }
+    }
+    /* Panels */
+    .feed-mobile_track {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-1);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      /* Panels passing its top and bottom edges stay rounded there too */
+      border-radius: var(--radius-small);
+      clip-path: inset(0 round var(--radius-small));
+      scroll-snap-type: y mandatory;
+      scrollbar-width: none;
+      &::-webkit-scrollbar {
+        display: none;
+      }
+    }
+    .feed-mobile_panel {
+      position: relative;
+      flex: 0 0 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      border-radius: var(--radius-small);
+      overflow: clip;
+      /* Rounded clip that holds while the panel's contents scroll or animate;
+         the radius alone drops on composited layers mid-swipe. */
+      clip-path: inset(0 round var(--radius-small));
+      isolation: isolate;
+      background-color: var(--background);
+      color: var(--text);
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+    }
+
+    /* Roles */
+    .feed-mobile_reel {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+      &::-webkit-scrollbar {
+        display: none;
+      }
+      &:focus-visible {
+        outline-offset: var(--focus-offset-inner);
+      }
+    }
+    .feed-mobile_slide {
+      position: relative;
+      flex: 0 0 100%;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-color: var(--_tint);
+      }
+    }
+    /* One title per slide, so it travels sideways with its image */
+    .feed-mobile_role {
+      position: absolute;
+      z-index: 1;
+      top: 50%;
+      inset-inline: var(--space-3);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+      line-height: var(--line-height-compact);
+      text-align: center;
+      translate: 0 -50%;
+      pointer-events: none;
+    }
+    .feed-mobile_title {
+      font-weight: var(--primary-regular);
+      text-wrap: balance;
+    }
+
+    /* About */
+    .feed-mobile_about {
+      background-color: var(--background-2);
+    }
+
+    /* Videos */
+    .feed-mobile_clips {
+      /* Short shade so the dots read over any footage */
+      &::after {
+        content: "";
+        position: absolute;
+        inset: auto 0 0;
+        height: calc(var(--space-8) * 2);
+        background-image: linear-gradient(
+          to top,
+          color-mix(in srgb, var(--background) 50%, transparent),
+          transparent
+        );
+        pointer-events: none;
+      }
+      & .feed-mobile_slide::after {
+        display: none;
+      }
+    }
+    .feed-mobile_video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: var(--_position, 50% 50%);
+    }
+
+    /* Playground */
+    /* Cinematic vignette: the dome falls off into darkness at every edge */
+    .feed-mobile_playground::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(
+          ellipse 75% 65% at 50% 50%,
+          transparent 35%,
+          color-mix(in srgb, var(--background) 45%, transparent) 70%,
+          color-mix(in srgb, var(--background) 92%, transparent) 100%
+        ),
+        linear-gradient(
+          to bottom,
+          color-mix(in srgb, var(--background) 55%, transparent),
+          transparent 18%,
+          transparent 82%,
+          color-mix(in srgb, var(--background) 55%, transparent)
+        );
+      pointer-events: none;
+    }
+
+    /* A tab in the page colour, cut into the bottom of the panels like the bar
+       above them, with concave corners where it meets them. It stays put while
+       the panels move under it. */
+    .feed-mobile_tab {
+      --_corner: var(--radius-small);
+      position: absolute;
+      z-index: 2;
+      bottom: round(var(--space-1), 1px);
+      left: 50%;
+      translate: -50% 0;
+      padding: var(--space-2) var(--space-4);
+      border: 0;
+      border-radius: var(--_corner) var(--_corner) 0 0;
+      background-color: var(--background);
+      color: var(--text);
+      line-height: var(--line-height-compact);
+      white-space: nowrap;
+      pointer-events: none;
+      &::before,
+      &::after {
+        content: "";
+        position: absolute;
+        bottom: 0;
+        width: var(--_corner);
+        height: var(--_corner);
+        background-image: radial-gradient(
+          circle at 0 0,
+          transparent calc(var(--_corner) - 0.5px),
+          var(--background) var(--_corner)
+        );
+      }
+      &::before {
+        right: 100%;
+      }
+      &::after {
+        left: 100%;
+        background-image: radial-gradient(
+          circle at 100% 0,
+          transparent calc(var(--_corner) - 0.5px),
+          var(--background) var(--_corner)
+        );
+      }
+    }
+    .feed-mobile_tab.is-action {
+      pointer-events: auto;
+      cursor: pointer;
+    }
+
+    /* Pagination: bottom right, on the line of the tab's label */
+    .feed-mobile_dots {
+      position: absolute;
+      z-index: 1;
+      right: var(--space-3);
+      bottom: var(--space-2);
+      display: flex;
+      align-items: center;
+      gap: var(--space-1);
+      height: 1lh;
+      line-height: var(--line-height-compact);
+      pointer-events: none;
+    }
+    .feed-mobile_dot {
+      width: 0.375rem;
+      aspect-ratio: 1;
+      border-radius: var(--radius-round);
+      background-color: currentcolor;
+      opacity: 0.4;
+      transition: opacity var(--hover-duration) var(--hover-ease);
+      &.is-active {
+        opacity: 1;
+      }
+    }
+  }
+</style>
+
+<script>
+  import { swipeOnePage } from "@/utils/swipe";
+
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+
+  document
+    .querySelectorAll<HTMLElement>(".feed-mobile_wrap")
+    .forEach((wrap) => {
+      const track = wrap.querySelector<HTMLElement>(".feed-mobile_track");
+      const roles = wrap.querySelector<HTMLElement>(".feed-mobile_roles");
+      const menu = wrap.querySelector<HTMLDialogElement>(".mobile-bar_menu");
+      if (!track || !roles || !menu) return;
+
+      /* The loop: a copy of the roles panel after the playground. Landing on
+       it jumps back to the real one at the top. */
+      const clone = roles.cloneNode(true) as HTMLElement;
+      clone.inert = true;
+      clone.setAttribute("aria-hidden", "true");
+      clone.dataset.clone = "";
+      clone.querySelector("[data-carousel]")?.removeAttribute("data-carousel");
+      track.append(clone);
+
+      const panels = [...track.children] as HTMLElement[];
+      const clips = track.querySelector<HTMLElement>(".feed-mobile_clips");
+      const clipReel = clips?.querySelector<HTMLElement>(".feed-mobile_reel");
+      const videos = [
+        ...track.querySelectorAll<HTMLVideoElement>(".feed-mobile_video"),
+      ];
+      const clipIndex = () =>
+        clipReel
+          ? Math.round(clipReel.scrollLeft / clipReel.clientWidth) || 0
+          : 0;
+      const behavior = (): ScrollBehavior =>
+        reduced.matches ? "auto" : "smooth";
+      const go = (section: string, smooth = true) => {
+        const panel = panels.find((panel) => panel.dataset.section === section);
+        if (!panel) return;
+        track.scrollTo({
+          top: panel.offsetTop,
+          behavior: smooth ? behavior() : "auto",
+        });
+      };
+
+      /* Current panel: plays its video, marks its menu link */
+      let current: HTMLElement | null = null;
+      const links = [
+        ...menu.querySelectorAll<HTMLAnchorElement>("[data-section]"),
+      ];
+      const tab = wrap.querySelector<HTMLButtonElement>(".feed-mobile_tab");
+      const activate = (panel: HTMLElement) => {
+        current = panel;
+        const section = panel.dataset.section;
+        if (tab) {
+          const back = section === "playground";
+          tab.textContent = back ? "Back to roles" : "Swipe";
+          tab.classList.toggle("is-action", back);
+          tab.tabIndex = back ? 0 : -1;
+          tab.toggleAttribute("aria-hidden", !back);
+        }
+        links.forEach((link) => {
+          if (link.dataset.section === section)
+            link.setAttribute("aria-current", "page");
+          else link.removeAttribute("aria-current");
+        });
+        playClips();
+      };
+
+      /* Videos: only the slide in view plays, and only while its panel is current */
+      const playClips = () => {
+        const near =
+          current &&
+          clips &&
+          Math.abs(panels.indexOf(current) - panels.indexOf(clips)) <= 1;
+        const on = current === clips && !reduced.matches && !document.hidden;
+        const index = clipIndex();
+        videos.forEach((video, other) => {
+          // The video in view and its neighbours load, so none slides in blank.
+          if (near && Math.abs(other - index) <= 1) video.preload = "auto";
+          if (on && other === index) {
+            video.play().catch(() => {});
+            return;
+          }
+          video.pause();
+          if (other !== index && video.currentTime) video.currentTime = 0;
+        });
+      };
+      if (clipReel) {
+        let clipTimer = 0;
+        clipReel.addEventListener("scroll", () => {
+          clearTimeout(clipTimer);
+          clipTimer = window.setTimeout(playClips, 120);
+        });
+        clipReel.addEventListener("scrollend", () => {
+          clearTimeout(clipTimer);
+          playClips();
+        });
+      }
+      const watch = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.intersectionRatio >= 0.6)
+              activate(entry.target as HTMLElement);
+          });
+        },
+        { root: track, threshold: 0.6 },
+      );
+      panels.forEach((panel) => watch.observe(panel));
+
+      document.addEventListener("visibilitychange", () => {
+        if (current) activate(current);
+      });
+
+      /* Loop back to the top once the copy has settled */
+      let settleTimer = 0;
+      const settle = () => {
+        if (Math.abs(track.scrollTop - clone.offsetTop) > 2) return;
+        wrap
+          .querySelectorAll<HTMLElement>("[data-carousel]")
+          .forEach((carousel) =>
+            carousel.scrollTo({ left: 0, behavior: "auto" }),
+          );
+        track.scrollTo({ top: 0, behavior: "auto" });
+      };
+      track.addEventListener("scroll", () => {
+        clearTimeout(settleTimer);
+        settleTimer = window.setTimeout(settle, 150);
+      });
+      track.addEventListener("scrollend", () => {
+        clearTimeout(settleTimer);
+        settle();
+      });
+
+      tab?.addEventListener("click", () => {
+        if (!tab.classList.contains("is-action")) return;
+        track.scrollTo({ top: clone.offsetTop, behavior: behavior() });
+      });
+
+      /* Pagination: each sideways reel's dots follow its slide */
+      track
+        .querySelectorAll<HTMLElement>(".feed-mobile_panel")
+        .forEach((panel) => {
+          const reel = panel.querySelector<HTMLElement>(".feed-mobile_reel");
+          const dots = [...panel.querySelectorAll(".feed-mobile_dot")];
+          if (!reel || !dots.length) return;
+          let frame = 0;
+          reel.addEventListener("scroll", () => {
+            cancelAnimationFrame(frame);
+            frame = requestAnimationFrame(() => {
+              const index =
+                Math.round(reel.scrollLeft / reel.clientWidth) || 0;
+              dots.forEach((dot, other) =>
+                dot.classList.toggle("is-active", other === index),
+              );
+            });
+          });
+        });
+
+      /* Start on the page's own panel */
+      const start = wrap.dataset.start;
+      if (start && start !== "roles") go(start, false);
+
+      /* Sideways carousels: one slide per swipe, arrow keys step them */
+      track
+        .querySelectorAll<HTMLElement>(".feed-mobile_reel[data-carousel]")
+        .forEach(swipeOnePage);
+      track
+        .querySelectorAll<HTMLElement>(".feed-mobile_reel[data-carousel]")
+        .forEach((carousel) =>
+          carousel.addEventListener("keydown", (event) => {
+            const direction =
+              event.key === "ArrowRight"
+                ? 1
+                : event.key === "ArrowLeft"
+                  ? -1
+                  : 0;
+            if (!direction) return;
+            event.preventDefault();
+            carousel.scrollBy({
+              left: direction * carousel.clientWidth,
+              behavior: behavior(),
+            });
+          }),
+        );
+
+
+
+      /* Links scroll the feed instead of loading the page */
+      wrap
+        .querySelectorAll<HTMLAnchorElement>("a[data-section]")
+        .forEach((link) => {
+          link.addEventListener("click", (event) => {
+            event.preventDefault();
+            const smooth = !menu.open;
+            if (menu.open) menu.dispatchEvent(new Event("mobile-bar:close"));
+            go(link.dataset.section!, smooth);
+          });
+        });
+    });
+</script>

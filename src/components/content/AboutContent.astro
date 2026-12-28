@@ -1,0 +1,746 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import type { ImageMetadata } from "astro";
+import Img from "@/components/media/Img.astro";
+import ArrowDiagonal from "@/assets/icons/arrow-diagonal.svg";
+import type { CvSection } from "@/data/cv";
+
+interface Props extends HTMLAttributes<"div"> {
+  /** Show or hide the component. */
+  render?: boolean;
+  /** Intro heading. Use `\n` for a line break. */
+  heading: string;
+  /** Copy below the heading. A blank line starts a new paragraph. */
+  text?: string;
+  /** Portrait below the intro. */
+  portrait?: ImageMetadata;
+  /** Describes the portrait for screen readers. */
+  portraitAlt?: string;
+  /** Labelled sections below the intro, with a rule between each one. They fade in as they scroll into view. */
+  sections?: CvSection[];
+  /** `stack` lists everything down the page. `slides` makes a swipeable carousel: a cover with the portrait behind the intro, then a slide per section, with sections that have no entries joining the slide before. */
+  variant?: "stack" | "slides";
+}
+
+const {
+  render = true,
+  heading,
+  text,
+  portrait,
+  portraitAlt = "",
+  sections = [],
+  variant = "stack",
+  class: className,
+  ...rest
+} = Astro.props;
+
+const groups =
+  variant === "slides"
+    ? sections.reduce<CvSection[][]>((all, section) => {
+        // Sections without entries (Tools, Languages, Contact) join the
+        // slide before them; entries open a slide of their own.
+        const last = all.at(-1);
+        const joins = last && !section.entries;
+        if (joins) last.push(section);
+        else all.push([section]);
+        return all;
+      }, [])
+    : sections.map((section) => [section]);
+const total = groups.length + 1;
+const count = (index: number) =>
+  `${String(index + 1).padStart(2, "0")} / ${String(total).padStart(2, "0")}`;
+const lines = heading.split("\n");
+const paragraphs = text?.split(/\n\s*\n/).filter(Boolean) ?? [];
+---
+
+{render && variant === "stack" && (
+  <div class:list={["about-content_wrap", "stack", className]} {...rest}>
+    <div class="about-content_row">
+      <div class="about-content_body about-content_intro">
+        <h2 class="about-content_title text-style-h4">
+          {lines.map((line, index) => (
+            <>
+              {index > 0 && <br />}
+              {line}
+            </>
+          ))}
+        </h2>
+        {paragraphs.length > 0 && (
+          <div class="about-content_text about-content_paragraphs about-content_copy text-style-small">
+            {paragraphs.map((paragraph) => (
+              <p>{paragraph}</p>
+            ))}
+          </div>
+        )}
+        {portrait && (
+          <div class="about-content_portrait">
+            <Img src={portrait} alt={portraitAlt} fill position="72% 50%" />
+          </div>
+        )}
+      </div>
+    </div>
+    {sections.map((section, index) => (
+      <section class="about-content_row" data-reveal>
+        <h3 class="about-content_label text-style-small">{section.label}</h3>
+        <div class="about-content_body">
+          {section.entries && (
+            <ul class="about-content_list" role="list">
+              {section.entries.map((entry) => (
+                <li class="about-content_entry text-style-small">
+                  <p class="about-content_text about-content_lines">
+                    <strong>{entry.title}</strong>
+                    {entry.detail && <span>{entry.detail}</span>}
+                    {entry.meta && (
+                      <span class="about-content_muted">{entry.meta}</span>
+                    )}
+                  </p>
+                  {entry.bullets && (
+                    <ul class="about-content_bullets about-content_copy about-content_muted">
+                      {entry.bullets.map((bullet) => (
+                        <li>{bullet}</li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          {section.text && (
+            <p class="about-content_text about-content_copy text-style-small">
+              {section.text}
+            </p>
+          )}
+          {section.items && (
+            <ul class="about-content_tools text-style-small">
+              {section.items.map((item) => (
+                <li>{item}</li>
+              ))}
+            </ul>
+          )}
+          {section.links && (
+            <ul class="about-content_contact" role="list">
+              {section.links.map((link) => (
+                <li>
+                  <a
+                    class="about-content_big-link text-style-h5"
+                    href={link.href}
+                    target={link.external ? "_blank" : undefined}
+                    rel={link.external ? "noopener" : undefined}
+                    download={link.download || undefined}
+                  >
+                    <span>{link.label}</span>
+                    <ArrowDiagonal aria-hidden="true" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+          {index < sections.length - 1 && <hr class="about-content_rule" />}
+        </div>
+      </section>
+    ))}
+  </div>
+)}
+
+{render && variant === "slides" && (
+  <div
+    class:list={["about-content_wrap", "slides", className]}
+    role="region"
+    aria-roledescription="carousel"
+    aria-label="About and CV"
+    {...rest}
+  >
+    <div class="about-content_track" tabindex="0" data-carousel>
+      <article
+        class="about-content_slide about-content_cover theme-dark"
+        aria-label={count(0)}
+      >
+        {portrait && (
+          <div class="about-content_photo">
+            <Img src={portrait} alt={portraitAlt} fill position="47% 50%" />
+          </div>
+        )}
+        <div class="about-content_foot">
+          <h2
+            class="about-content_headline text-style-h3 about-content_rise"
+            style="--_i: 1"
+          >
+            {lines.map((line, index) => (
+              <>
+                {index > 0 && <br />}
+                {line}
+              </>
+            ))}
+          </h2>
+          {paragraphs.length > 0 && (
+            <div
+              class="about-content_lede about-content_copy about-content_rise"
+              style="--_i: 2"
+            >
+              {paragraphs.map((paragraph) => (
+                <p>{paragraph}</p>
+              ))}
+            </div>
+          )}
+        </div>
+      </article>
+
+      {groups.map((group, groupIndex) => (
+        <article
+          class:list={["about-content_slide", group.length > 1 && "is-flow"]}
+          aria-label={count(groupIndex + 1)}
+        >
+          <h2
+            class="about-content_headline text-style-h2 about-content_rise"
+            style="--_i: 1"
+          >
+            {group[0].label}
+          </h2>
+          <div class="about-content_foot">
+            {group.map((section, sectionIndex) => (
+              <section
+                class="about-content_block about-content_rise"
+                style={`--_i: ${sectionIndex + 2}`}
+              >
+                {sectionIndex > 0 && !section.links && (
+                  <h3 class="about-content_kicker text-style-h3">
+                    {section.label}
+                  </h3>
+                )}
+                {section.entries && (
+                  <ol class="about-content_items" role="list">
+                    {section.entries.map((entry) => (
+                      <li class="about-content_item">
+                        {entry.meta && (
+                          <p class="about-content_when">
+                            {entry.meta.split(" · ")[0]}
+                          </p>
+                        )}
+                        <p class="about-content_what">{entry.title}</p>
+                        {entry.detail && (
+                          <p class="about-content_where">{entry.detail}</p>
+                        )}
+                        {entry.bullets && (
+                          <p class="about-content_note about-content_copy">
+                            {entry.bullets.join(" ")}
+                          </p>
+                        )}
+                      </li>
+                    ))}
+                  </ol>
+                )}
+                {section.text && (
+                  <p class="about-content_note about-content_copy">
+                    {section.text}
+                  </p>
+                )}
+                {section.items && (
+                  <ul class="about-content_tools text-style-main">
+                    {section.items.map((item) => (
+                      <li>{item}</li>
+                    ))}
+                  </ul>
+                )}
+                {section.links && (
+                  <ul class="about-content_contact" role="list">
+                    {section.links.map((link) => (
+                      <li>
+                        <a
+                          class="about-content_big-link text-style-h5"
+                          href={link.href}
+                          target={link.external ? "_blank" : undefined}
+                          rel={link.external ? "noopener" : undefined}
+                          download={link.download || undefined}
+                        >
+                          <span>{link.label}</span>
+                          <ArrowDiagonal aria-hidden="true" />
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            ))}
+          </div>
+        </article>
+      ))}
+    </div>
+    <div class="about-content_pager text-style-small" aria-hidden="true">
+      {Array.from({ length: total }, (_, index) => (
+        <span
+          class:list={["about-content_dot", index === 0 && "is-active"]}
+        />
+      ))}
+    </div>
+  </div>
+)}
+
+<style is:global>
+  @layer components {
+    .about-content_wrap {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-7);
+      letter-spacing: var(--letter-spacing-snug);
+      & :is(h2, h3, p, li) {
+        letter-spacing: inherit;
+      }
+    }
+    .about-content_row {
+      display: grid;
+      gap: var(--space-3);
+      @media (width >= 64rem) {
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+      }
+    }
+    .about-content_label {
+      font-weight: var(--primary-regular);
+      line-height: var(--line-height-compact);
+      @media (width >= 64rem) {
+        grid-column: span 3;
+      }
+    }
+    .about-content_body {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-7);
+      @media (width >= 64rem) {
+        grid-column: 4 / span 5;
+      }
+      /* Comfortable line length on wide screens; the rules still run full width */
+      & > :not(.about-content_rule) {
+        max-width: 37rem;
+      }
+    }
+    .about-content_intro {
+      gap: var(--space-4);
+      padding-top: var(--section-space-large);
+    }
+    .about-content_title {
+      font-weight: var(--primary-medium);
+      line-height: var(--line-height-tight);
+    }
+    .about-content_paragraphs,
+    .about-content_lede {
+      display: flex;
+      flex-direction: column;
+      gap: 1em;
+      & > p {
+        margin: 0;
+      }
+    }
+    .about-content_text {
+      line-height: var(--line-height-compact);
+      & strong {
+        font-weight: var(--primary-medium);
+      }
+    }
+    .about-content_portrait {
+      position: relative;
+      width: min(100%, 17.375rem);
+      aspect-ratio: 278 / 270.835;
+      margin-top: calc(var(--space-7) - var(--space-3));
+      border-radius: var(--radius-small);
+      overflow: clip;
+    }
+    .about-content_list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-5);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .about-content_entry {
+      display: flex;
+      flex-direction: column;
+      & > * {
+        margin: 0;
+      }
+    }
+    /* Title, company and dates, a little apart */
+    .about-content_lines {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-1);
+    }
+    .about-content_muted {
+      color: color-mix(in lab, currentcolor 65%, transparent);
+    }
+    /* Body copy in Geist; titles, labels and dates stay in the display face */
+    .about-content_wrap .about-content_copy {
+      font-family: var(--secondary-family);
+      font-weight: var(--secondary-light);
+      letter-spacing: var(--letter-spacing-loose);
+    }
+    .about-content_bullets {
+      margin: var(--space-1) 0 0;
+      padding-left: 1em;
+      font-size: calc(var(--text-small-min) / 16 * 1rem);
+      line-height: var(--line-height-large);
+      list-style: disc;
+    }
+    /* Sections fade and rise in as they scroll into view */
+    @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+      [data-reveal] {
+        transition:
+          opacity 700ms var(--hover-ease),
+          translate 700ms var(--hover-ease);
+        &:not(.is-visible) {
+          opacity: 0;
+          translate: 0 var(--space-4);
+        }
+      }
+    }
+    .about-content_rule {
+      margin: 0;
+      border: 0;
+      border-top: calc(var(--border-width) / 2) solid var(--text);
+    }
+
+    /* Slides */
+    .about-content_wrap.slides {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      gap: 0;
+    }
+    .about-content_track {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+      &::-webkit-scrollbar {
+        display: none;
+      }
+      &:focus-visible {
+        outline-offset: var(--focus-offset-inner);
+      }
+    }
+    .about-content_slide {
+      position: relative;
+      isolation: isolate;
+      flex: 0 0 100%;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+      padding: var(--space-3);
+      /* Clears the feed's fixed tab and the pagination */
+      padding-bottom: calc(var(--space-3) * 2 + 1rem);
+      overflow-y: auto;
+      scrollbar-width: none;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+      color: var(--text);
+      container-type: inline-size;
+    }
+    .about-content_headline {
+      margin: 0;
+      .about-content_slide:not(.about-content_cover) > & {
+        margin-top: var(--space-5);
+      }
+      /* Room between the last rule and the feed's tab */
+      .about-content_slide:not(.about-content_cover):has(> &) {
+        padding-bottom: calc(var(--space-3) * 2 + 1rem + var(--space-4));
+      }
+      line-height: var(--line-height-tight);
+      letter-spacing: var(--letter-spacing-tight);
+      text-wrap: balance;
+    }
+    .about-content_foot {
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-5);
+    }
+
+    /* Pagination: bottom right, on the line of the feed's fixed tab */
+    .about-content_pager {
+      position: absolute;
+      z-index: 1;
+      right: var(--space-3);
+      bottom: var(--space-2);
+      display: flex;
+      align-items: center;
+      gap: var(--space-1);
+      height: 1lh;
+      line-height: var(--line-height-compact);
+      color: var(--text);
+      pointer-events: none;
+      transition: color var(--hover-duration) var(--hover-ease);
+      /* Over the photo cover */
+      &.is-dark {
+        /* stylelint-disable-next-line lumos/theme-color-not-swatch */
+        color: var(--light-100);
+      }
+    }
+    .about-content_dot {
+      width: 0.375rem;
+      aspect-ratio: 1;
+      border-radius: var(--radius-round);
+      background-color: currentcolor;
+      opacity: 0.4;
+      transition: opacity var(--hover-duration) var(--hover-ease);
+      &.is-active {
+        opacity: 1;
+      }
+    }
+
+    /* Cover: the portrait behind the intro */
+    .about-content_cover {
+      /* The intro sits at the bottom of the photo, clear of the feed's tab */
+      padding-bottom: 7rem;
+      & .about-content_foot {
+        gap: var(--space-5);
+      }
+    }
+    .about-content_photo {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-image: linear-gradient(
+          to top,
+          color-mix(in srgb, var(--background) 55%, transparent),
+          color-mix(in srgb, var(--background) 60%, transparent) 50%,
+          color-mix(in srgb, var(--background) 30%, transparent)
+        );
+      }
+    }
+    .about-content_lede {
+      margin: 0;
+      max-width: 34ch;
+      font-size: calc(var(--text-small-min) / 16 * 1rem);
+      line-height: var(--line-height-large);
+    }
+
+    /* Entries */
+    .about-content_block {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+    }
+    /* Section headings match the name in the mobile bar (h4); contact links sit under it */
+    .about-content_slide > .about-content_headline {
+      font-size: var(--h4);
+      font-weight: var(--primary-medium);
+    }
+    .about-content_wrap.slides .about-content_big-link {
+      font-size: var(--text-large);
+    }
+    /* Sub-sections sharing a slide, such as Tools and Languages under Education */
+    .about-content_kicker {
+      margin: 0 0 var(--space-2);
+      font-size: var(--h4);
+      font-weight: var(--primary-medium);
+      line-height: var(--line-height-tight);
+    }
+    .about-content_tools {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-1) var(--space-4);
+      margin: 0;
+      padding-left: 1em;
+      list-style: disc;
+      font-weight: var(--primary-regular);
+      line-height: var(--line-height-compact);
+      & > li {
+        display: list-item;
+      }
+      & > li::marker {
+        color: var(--text-2);
+      }
+    }
+    /* A slide holding several sections spreads them over its height:
+       the first under the heading, the last at the bottom */
+    .about-content_slide.is-flow {
+      /* Heading at the size of Tools and Languages, as close to its entries
+         (their margin plus the block's gap) */
+      gap: calc(var(--space-2) * 2);
+      & > .about-content_headline {
+        font-size: var(--h4);
+        font-weight: var(--primary-medium);
+      }
+      & > .about-content_foot {
+        flex: 1;
+        justify-content: space-between;
+      }
+    }
+    /* A section's own line, such as the languages, in the display face */
+    .about-content_block > .about-content_note {
+      font-family: var(--primary-family);
+      font-weight: var(--primary-regular);
+      letter-spacing: inherit;
+      font-size: 1rem;
+      line-height: var(--line-height-medium);
+      color: var(--text);
+    }
+    .about-content_items {
+      display: flex;
+      flex-direction: column;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    /* Entry: dates, role, company, then the description, with a rule below */
+    .about-content_item {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+      padding-block: var(--space-5) var(--space-4);
+      border-bottom: var(--border-width) solid var(--border);
+      &:first-child {
+        padding-top: 0;
+      }
+      & > p {
+        margin: 0;
+      }
+    }
+    .about-content_when,
+    .about-content_where {
+      font-size: calc(var(--text-small-min) / 16 * 1rem);
+      line-height: var(--line-height-compact);
+      color: color-mix(in lab, currentcolor 55%, transparent);
+    }
+    .about-content_what {
+      font-size: var(--text-main);
+      font-weight: var(--primary-medium);
+      line-height: var(--line-height-tight);
+    }
+    .about-content_where + .about-content_note {
+      margin-top: var(--space-1);
+    }
+    .about-content_note {
+      margin: 0;
+      font-size: calc(var(--text-small-min) / 16 * 0.9375rem);
+      line-height: var(--line-height-large);
+      color: color-mix(in lab, currentcolor 70%, transparent);
+    }
+    .about-content_contact {
+      display: flex;
+      flex-direction: column;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      border-top: var(--border-width) solid var(--border);
+    }
+    /* On desktop the rows stand without lines; the section rule above
+       already opens the list */
+    .about-content_wrap.stack .about-content_contact {
+      border-top: 0;
+      & .about-content_big-link {
+        border-bottom: 0;
+      }
+      & li:first-child .about-content_big-link {
+        padding-top: 0;
+      }
+    }
+    .about-content_big-link {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-2);
+      padding-block: var(--space-2);
+      border-bottom: var(--border-width) solid var(--border);
+      line-height: var(--line-height-compact);
+      transition: color var(--hover-duration) var(--hover-ease);
+      & svg {
+        flex: none;
+        width: 0.6em;
+        height: 0.6em;
+      }
+      &:is(:hover, :focus-visible) {
+        /* stylelint-disable-next-line lumos/theme-color-not-swatch */
+        color: var(--primary-500);
+      }
+    }
+
+    /* Each slide's parts rise in, one after another, the first time it shows */
+    @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+      .about-content_rise {
+        transition:
+          opacity 800ms cubic-bezier(0.16, 1, 0.3, 1),
+          translate 800ms cubic-bezier(0.16, 1, 0.3, 1);
+        transition-delay: calc(var(--_i, 0) * 90ms);
+        .about-content_slide:not(.is-visible) & {
+          opacity: 0;
+          translate: 0 var(--space-4);
+        }
+      }
+    }
+  }
+</style>
+
+<script>
+  import { swipeOnePage } from "@/utils/swipe";
+
+  const reveal = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("is-visible");
+        reveal.unobserve(entry.target);
+      });
+    },
+    { threshold: 0.15 },
+  );
+  document
+    .querySelectorAll(".about-content_wrap [data-reveal]")
+    .forEach((section) => reveal.observe(section));
+
+  document
+    .querySelectorAll<HTMLElement>(".about-content_wrap.slides")
+    .forEach((wrap) => {
+      const track = wrap.querySelector<HTMLElement>(".about-content_track");
+      if (!track) return;
+      swipeOnePage(track);
+      const shown = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            entry.target.classList.add("is-visible");
+            shown.unobserve(entry.target);
+          });
+        },
+        { threshold: 0.5 },
+      );
+      track
+        .querySelectorAll(".about-content_slide")
+        .forEach((slide) => shown.observe(slide));
+      /* Pagination: follows the slide, and turns light over the photo cover */
+      const pager = wrap.querySelector<HTMLElement>(".about-content_pager");
+      const dots = [...wrap.querySelectorAll(".about-content_dot")];
+      const slides = [
+        ...track.querySelectorAll<HTMLElement>(".about-content_slide"),
+      ];
+      const paginate = () => {
+        const index = Math.round(track.scrollLeft / track.clientWidth) || 0;
+        dots.forEach((dot, other) =>
+          dot.classList.toggle("is-active", other === index),
+        );
+        pager?.classList.toggle(
+          "is-dark",
+          slides[index]?.classList.contains("theme-dark") ?? false,
+        );
+      };
+      paginate();
+      let frame = 0;
+      track.addEventListener("scroll", () => {
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(paginate);
+      });
+      track.addEventListener("keydown", (event) => {
+        const direction =
+          event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+        if (!direction) return;
+        event.preventDefault();
+        track.scrollBy({ left: direction * track.clientWidth });
+      });
+    });
+</script>
