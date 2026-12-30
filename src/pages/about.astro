@@ -1,5 +1,5 @@
 ---
-import { aboutHeading, aboutText } from "@/data/about";
+import { aboutHeading, aboutText, aboutTextShort } from "@/data/about";
 import Layout from "@/layouts/BaseLayout.astro";
 import HeroHome from "@/components/section/HeroHome.astro";
 import AboutContent from "@/components/content/AboutContent.astro";
@@ -46,7 +46,7 @@ import { projects } from "@/data/projects";
       page: role.detail === false ? undefined : `/roles/${role.slug}`,
     }))}
     heading={aboutHeading}
-    text={aboutText}
+    text={aboutTextShort}
     portrait={aboutCover}
     portraitAlt="Jerónimo Ginaca"
     cv={cv}

@@ -1440,23 +1440,44 @@ const id = `playground-dome-${Math.random().toString(36).slice(2, 8)}`;
 
     // A project with a video plays it, muted and looping, on its card.
     const videos: HTMLVideoElement[] = [];
+    // iOS ignores `preload` and loads nothing until the video plays, so it
+    // starts playing at once; if no frame arrives in time (Low Power Mode
+    // blocks autoplay), the card falls back to its poster.
+    const CLIP_TIMEOUT = 4000;
     const clip = (src: string) =>
       new Promise<Texture<unknown>>((resolve, reject) => {
         const video = document.createElement("video");
         video.muted = true;
+        video.defaultMuted = true;
         video.loop = true;
         video.playsInline = true;
+        video.setAttribute("muted", "");
+        video.setAttribute("playsinline", "");
         video.preload = "auto";
+        const timer = window.setTimeout(() => {
+          video.removeAttribute("src");
+          video.load();
+          reject(new Error("video timeout"));
+        }, CLIP_TIMEOUT);
         video.addEventListener(
           "loadeddata",
           () => {
+            clearTimeout(timer);
             videos.push(video);
             resolve(new VideoTexture(video));
           },
           { once: true },
         );
-        video.addEventListener("error", reject, { once: true });
+        video.addEventListener(
+          "error",
+          (event) => {
+            clearTimeout(timer);
+            reject(event);
+          },
+          { once: true },
+        );
         video.src = src;
+        video.play().catch(() => {});
       });
     // Videos play while the gallery is on screen, never with reduced motion.
     const playVideos = () => {

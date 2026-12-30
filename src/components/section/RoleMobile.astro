@@ -134,9 +134,10 @@ const {
   @layer components {
     .role-mobile_wrap {
       --_ease: cubic-bezier(0.16, 1, 0.3, 1);
-      height: 100svh;
+      min-height: 100svh;
+      display: flex;
+      flex-direction: column;
       padding: round(var(--space-1), 1px);
-      overflow: clip;
       letter-spacing: var(--letter-spacing-snug);
       & :is(p, a, span, h1, li) {
         letter-spacing: inherit;
@@ -148,8 +149,8 @@ const {
     .role-mobile_card {
       display: flex;
       flex-direction: column;
+      flex: 1;
       gap: var(--space-5);
-      height: 100%;
       padding: var(--space-4) var(--space-3);
       border-radius: var(--radius-small);
       background-color: var(--background-2);
@@ -200,22 +201,15 @@ const {
       color: var(--text-2);
     }
 
-    /* Media: as tall as its own aspect ratio allows, shrinking only when the
-       screen runs short. Spare room goes above "See more" instead. */
+    /* Media: full width at its own aspect ratio; the page scrolls on to the
+       points below. */
     .role-mobile_media {
-      flex: 0 1 auto;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
       & > * {
         display: block;
-        flex: 0 1 auto;
         width: 100%;
         height: auto;
-        min-height: 0;
         aspect-ratio: var(--_ratio, 1);
-        object-fit: contain;
-        object-position: left center;
+        object-fit: cover;
       }
     }
 

@@ -449,7 +449,7 @@ const current = roles?.[0]?.title;
 </style>
 
 <script>
-  import { swipeOnePage } from "@/utils/swipe";
+  import { swipeOnePage, swipeThroughPanels } from "@/utils/swipe";
 
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -608,6 +608,9 @@ const current = roles?.[0]?.title;
       /* Start on the page's own panel */
       const start = wrap.dataset.start;
       if (start && start !== "roles") go(start, false);
+
+      /* Slides that scroll on their own pass the swipe on at their ends */
+      swipeThroughPanels(track);
 
       /* Sideways carousels: one slide per swipe, arrow keys step them */
       track
