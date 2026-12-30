@@ -43,9 +43,11 @@ export const cv: CvSection[] = [
         detail: "Affinity (CRM for private capital)",
         meta: "Mar 2026 – Present · Barcelona, hybrid",
         bullets: [
-          "Own the company's public website end-to-end in Webflow, and rebuilt it in 46 working days.",
-          "Drive site performance, conversion optimization and technical SEO.",
-          "Track and report site results with Google Analytics.",
+          "Own affinity.co end-to-end, and rebuilt the whole site in 46 working days.",
+          "Build and run the marketing team's AI agents: 8+ on a schedule, with a shared log so mistakes don't repeat.",
+          "Automated leadership's weekly traffic report: a doc, a Slack post and slides, every Monday.",
+          "Set up A/B testing and lead tracking, so sales sees where each lead comes from.",
+          "Keep the site fast and easy to find, on Google and in AI answers.",
         ],
       },
       {

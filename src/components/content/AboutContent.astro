@@ -249,9 +249,11 @@ const paragraphs = text?.split(/\n\s*\n/).filter(Boolean) ?? [];
                           <p class="about-content_where">{entry.detail}</p>
                         )}
                         {entry.bullets && (
-                          <p class="about-content_note about-content_copy">
-                            {entry.bullets.join(" ")}
-                          </p>
+                          <ul class="about-content_note about-content_points about-content_copy">
+                            {entry.bullets.map((bullet) => (
+                              <li>{bullet}</li>
+                            ))}
+                          </ul>
                         )}
                       </li>
                     ))}
@@ -649,6 +651,14 @@ const paragraphs = text?.split(/\n\s*\n/).filter(Boolean) ?? [];
       font-size: calc(var(--text-small-min) / 16 * 0.9375rem);
       line-height: var(--line-height-large);
       color: color-mix(in lab, currentcolor 70%, transparent);
+    }
+    /* A job's lines on the slides, one under the other */
+    .about-content_points {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-1);
+      padding-left: 1em;
+      list-style: disc;
     }
     .about-content_contact {
       display: flex;
