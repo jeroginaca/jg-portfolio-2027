@@ -409,23 +409,12 @@ const id = `playground-dome-${Math.random().toString(36).slice(2, 8)}`;
 </style>
 
 <script>
-  import {
-    Color,
-    Group,
-    Mesh,
-    PerspectiveCamera,
-    PlaneGeometry,
-    Raycaster,
-    SRGBColorSpace,
-    Scene,
-    ShaderMaterial,
-    Texture,
-    TextureLoader,
-    CanvasTexture,
-    VideoTexture,
-    Vector2,
-    Vector3,
-    WebGLRenderer,
+  import type {
+    Mesh as MeshType,
+    ShaderMaterial as ShaderMaterialType,
+    Texture as TextureType,
+    Vector2 as Vector2Type,
+    WebGLRenderer as WebGLRendererType,
   } from "three";
 
   /* Tuning */
@@ -523,21 +512,21 @@ const id = `playground-dome-${Math.random().toString(36).slice(2, 8)}`;
   };
 
   type Slot = {
-    mesh: Mesh;
-    material: ShaderMaterial;
+    mesh: MeshType;
+    material: ShaderMaterialType;
     cell: string;
     project: number;
     c: number; // column, and the card's place in it
     k: number;
     y: number; // centre, px down the flat grid
     h: number; // tile height, px
-    size: Vector2; // tile size for the shader
+    size: Vector2Type; // tile size for the shader
   };
 
   const mod = (value: number, range: number) =>
     ((value % range) + range) % range;
 
-  const mount = (wrap: HTMLElement) => {
+  const mount = async (wrap: HTMLElement) => {
     if (wrap.hasAttribute("data-ready")) return;
     wrap.setAttribute("data-ready", "");
 
@@ -555,7 +544,31 @@ const id = `playground-dome-${Math.random().toString(36).slice(2, 8)}`;
     if (!items.length || !viewport || !canvas || !gapProbe || !dialog) return;
     const overlay = wrap.hasAttribute("data-overlay");
 
-    let renderer: WebGLRenderer;
+    // three.js is large, so it loads with the gallery, not with the page.
+    const three = await import("@/utils/three").catch(() => null);
+    if (!three) {
+      wrap.classList.add("is-fallback");
+      return;
+    }
+    const {
+      CanvasTexture,
+      Color,
+      Group,
+      Mesh,
+      PerspectiveCamera,
+      PlaneGeometry,
+      Raycaster,
+      SRGBColorSpace,
+      Scene,
+      ShaderMaterial,
+      TextureLoader,
+      Vector2,
+      Vector3,
+      VideoTexture,
+      WebGLRenderer,
+    } = three;
+
+    let renderer: WebGLRendererType;
     try {
       renderer = new WebGLRenderer({
         canvas,
@@ -632,7 +645,7 @@ const id = `playground-dome-${Math.random().toString(36).slice(2, 8)}`;
     const raycaster = new Raycaster();
     const pointer = new Vector2();
 
-    let textures: Texture<unknown>[] = [];
+    let textures: TextureType<unknown>[] = [];
     let ready = false;
 
     // Grid offset in px (screen axes). Input moves `target`; rendering only
@@ -1445,7 +1458,7 @@ const id = `playground-dome-${Math.random().toString(36).slice(2, 8)}`;
     // blocks autoplay), the card falls back to its poster.
     const CLIP_TIMEOUT = 4000;
     const clip = (src: string) =>
-      new Promise<Texture<unknown>>((resolve, reject) => {
+      new Promise<TextureType<unknown>>((resolve, reject) => {
         const video = document.createElement("video");
         video.muted = true;
         video.defaultMuted = true;
@@ -1500,7 +1513,7 @@ const id = `playground-dome-${Math.random().toString(36).slice(2, 8)}`;
     const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     Promise.all(
       items.map((item) => {
-        const still = (): Promise<Texture<unknown>> =>
+        const still = (): Promise<TextureType<unknown>> =>
           item.poster ? loader.loadAsync(item.poster) : placeholder(item.title);
         return item.video ? clip(item.video).catch(still) : still();
       }),
@@ -1536,11 +1549,30 @@ const id = `playground-dome-${Math.random().toString(36).slice(2, 8)}`;
 
   // A gallery starts once it is displayed, so a copy hidden at this width
   // (such as the desktop page's below the mobile feed) never opens WebGL.
+  // In the mobile feed it also waits until it is within half a panel of the
+  // one below the screen, so its images and videos don't load with the page.
+  const NEAR = "50%";
+  const start = (wrap: HTMLElement) => {
+    const track = wrap.closest(".feed-mobile_track");
+    if (!track) {
+      mount(wrap);
+      return;
+    }
+    const near = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        near.disconnect();
+        mount(wrap);
+      },
+      { root: track, rootMargin: `${NEAR} 0px` },
+    );
+    near.observe(wrap);
+  };
   const waiting = new ResizeObserver((entries) => {
     for (const entry of entries) {
       if (!entry.contentRect.width || !entry.contentRect.height) continue;
       waiting.unobserve(entry.target);
-      mount(entry.target as HTMLElement);
+      start(entry.target as HTMLElement);
     }
   });
   document
