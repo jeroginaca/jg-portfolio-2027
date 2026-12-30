@@ -985,6 +985,7 @@ const moreAbout = hasRoles ? roles![0].title : (moreLabel ?? "this");
   const GESTURE_PAUSE = 150;
   const MOMENTUM_GUARD = 250;
   const DIM_OPACITY = 0.31;
+  const SIDE_SCALE = 0.8; // size of the role out of view, × the one in view
 
   const easeNorm = 1 - Math.pow(2, -EXPO);
   const ease = (u: number) =>
@@ -1236,15 +1237,38 @@ const moreAbout = hasRoles ? roles![0].title : (moreLabel ?? "this");
           )
         : null;
 
-    const render = () => {
-      const progress = ((current % count) + count) % count;
+    // The roles keep their order: each one stays above the next. The one in
+    // view sits at the centre of the panel, the others smaller and dimmed
+    // above or below it. Turning past the last role runs back up to the first.
+    const list = wheel.querySelector<HTMLElement>(".hero-home_roles");
+    let gap = 0;
+    const measureGap = () => {
+      gap = list ? parseFloat(getComputedStyle(list).rowGap) || 0 : 0;
+    };
+    const placeRoles = (progress: number) => {
+      const last = count - 1;
+      const focus =
+        progress <= last ? progress : last * (count - progress);
+      const height = Math.max(...items.map((item) => item.offsetHeight));
+      const step = (height * (1 + SIDE_SCALE)) / 2 + gap;
       items.forEach((item, i) => {
-        const distance = Math.abs(wrapRange(i - progress, count));
-        const opacity =
-          DIM_OPACITY + (1 - DIM_OPACITY) * Math.max(0, 1 - distance);
-        item.style.opacity = opacity.toFixed(3);
+        const d = i - focus;
+        const distance = Math.abs(d);
+        const near = Math.max(0, 1 - distance);
+        const scale = 1 - (1 - SIDE_SCALE) * Math.min(1, distance);
+        item.style.translate = `0 ${(d * step).toFixed(2)}px`;
+        item.style.scale = scale.toFixed(4);
+        item.style.opacity = (
+          DIM_OPACITY +
+          (1 - DIM_OPACITY) * near
+        ).toFixed(3);
         item.dataset.state = distance < 0.5 ? "active" : "";
       });
+    };
+
+    const render = () => {
+      const progress = ((current % count) + count) % count;
+      placeRoles(progress);
 
       const active = Math.round(progress) % count;
       panel.toggleAttribute("data-link", Boolean(slides[active].dataset.page));
@@ -1511,6 +1535,7 @@ const moreAbout = hasRoles ? roles![0].title : (moreLabel ?? "this");
     }).observe(panel);
 
     const resize = () => {
+      measureGap();
       renderer?.resize(panel.clientWidth, panel.clientHeight);
       render();
     };
@@ -1864,33 +1889,47 @@ const moreAbout = hasRoles ? roles![0].title : (moreLabel ?? "this");
     }
 
     /* Roles */
+    /* Fills the whole panel, so the role in view sits at its centre. The
+       bar and "See more" stay above it. */
     .hero-home_wheel {
       view-transition-name: hero-wheel;
-      position: relative;
-      flex-grow: 1;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      width: 100%;
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: var(--space-3);
       outline-offset: calc(var(--focus-offset) * -1);
+      pointer-events: none;
+      & ~ .hero-home_foot,
+      .hero-home_main:has(&) > .hero-home_bar {
+        position: relative;
+        z-index: 1;
+      }
     }
+    /* Every role in one cell; the script slides each one into place. Its
+       row gap is read as the space between the role in view and the next. */
     .hero-home_roles {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-5);
+      display: grid;
+      row-gap: var(--space-5);
       width: 100%;
       max-width: 30.375rem;
       text-align: center;
     }
     .hero-home_role {
+      grid-area: 1 / 1;
+      pointer-events: auto;
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: var(--space-1);
       opacity: 0.31;
+      /* Where the script puts the next role, until it runs */
+      translate: 0 calc(90% + var(--space-5));
+      scale: 0.8;
       &[data-state="active"] {
         opacity: 1;
+        translate: none;
+        scale: none;
       }
     }
     .hero-home_label,
