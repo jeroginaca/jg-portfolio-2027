@@ -3,7 +3,7 @@ import { aboutHeading, aboutTextShort } from "@/data/about";
 import Layout from "@/layouts/BaseLayout.astro";
 import HeroHome from "@/components/section/HeroHome.astro";
 import PlaygroundDome from "@/components/content/PlaygroundDome.astro";
-import { projects } from "@/data/projects";
+import { projects, projectsNote } from "@/data/projects";
 import danceFrames from "@/assets/images/jero-dance-frames.png";
 import FeedMobile from "@/components/section/FeedMobile.astro";
 import { roles } from "@/data/roles";
@@ -17,6 +17,7 @@ import aboutCover from "@/assets/images/about-cover.jpg";
   <HeroHome
     mobile={false}
     name="Jerónimo Ginaca"
+    note={projectsNote}
     clock={false}
     links={[
       { label: "Roles", href: "/" },
@@ -43,6 +44,7 @@ import aboutCover from "@/assets/images/about-cover.jpg";
     cv={cv}
     videos={videos}
     projects={projects}
+    projectsNote={projectsNote}
     start="playground"
   />
 </Layout>

@@ -10,7 +10,7 @@ import aboutPortrait from "@/assets/images/about-portrait.jpg";
 import aboutCover from "@/assets/images/about-cover.jpg";
 import FeedMobile from "@/components/section/FeedMobile.astro";
 import { roles } from "@/data/roles";
-import { projects } from "@/data/projects";
+import { projects, projectsNote } from "@/data/projects";
 ---
 
 <Layout title="About" nav={false} footer={false}>
@@ -52,6 +52,7 @@ import { projects } from "@/data/projects";
     cv={cv}
     videos={videos}
     projects={projects}
+    projectsNote={projectsNote}
     start="about"
   />
 

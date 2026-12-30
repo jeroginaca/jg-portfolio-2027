@@ -35,6 +35,8 @@ interface Props extends HTMLAttributes<"section"> {
   render?: boolean;
   /** Name shown at the top of the side panel. */
   name: string;
+  /** Small line at the bottom left of the main panel, such as `Concepts and family projects`. */
+  note?: string;
   /** Place shown under the local time. */
   location?: string;
   /** Set to `false` to hide the local time (and the place under it). */
@@ -66,6 +68,7 @@ interface Props extends HTMLAttributes<"section"> {
 const {
   render = true,
   name,
+  note,
   roles,
   photo,
   caption,
@@ -277,35 +280,38 @@ const moreAbout = hasRoles ? roles![0].title : (moreLabel ?? "this");
             </>
           )}
 
-          {(hasRoles || more) && (
+          {(hasRoles || more || note) && (
             <div class="hero-home_foot text-style-small">
-              <a
-                class="hero-home_link hero-home_more hero-home_roll"
-                href={hasRoles ? roles![0].href : more}
-                hidden={hasRoles ? !roles![0].href : undefined}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`See more about ${moreAbout} (opens in a new tab)`}
-              >
-                <span class="hero-home_letters" aria-hidden="true">
-                  {moreLetters.map((char, index) => (
-                    <span
-                      class="hero-home_letter"
-                      data-char={char}
-                      style={`--_i: ${index}`}
-                      set:text={char}
-                    />
-                  ))}
-                </span>
-                <span
-                  class="hero-home_arrow"
-                  aria-hidden="true"
-                  style={`--_i: ${moreLetters.length}`}
+              {note && <p class="hero-home_note">{note}</p>}
+              {(hasRoles || more) && (
+                <a
+                  class="hero-home_link hero-home_more hero-home_roll"
+                  href={hasRoles ? roles![0].href : more}
+                  hidden={hasRoles ? !roles![0].href : undefined}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`See more about ${moreAbout} (opens in a new tab)`}
                 >
-                  <ArrowDiagonal />
-                  <ArrowDiagonal />
-                </span>
-              </a>
+                  <span class="hero-home_letters" aria-hidden="true">
+                    {moreLetters.map((char, index) => (
+                      <span
+                        class="hero-home_letter"
+                        data-char={char}
+                        style={`--_i: ${index}`}
+                        set:text={char}
+                      />
+                    ))}
+                  </span>
+                  <span
+                    class="hero-home_arrow"
+                    aria-hidden="true"
+                    style={`--_i: ${moreLetters.length}`}
+                  >
+                    <ArrowDiagonal />
+                    <ArrowDiagonal />
+                  </span>
+                </a>
+              )}
             </div>
           )}
         </div>
@@ -1249,8 +1255,7 @@ const moreAbout = hasRoles ? roles![0].title : (moreLabel ?? "this");
     };
     const placeRoles = (progress: number) => {
       const last = count - 1;
-      const focus =
-        progress <= last ? progress : last * (count - progress);
+      const focus = progress <= last ? progress : last * (count - progress);
       const height = Math.max(...items.map((item) => item.offsetHeight));
       const step = (height * (1 + SIDE_SCALE)) / 2 + gap;
       items.forEach((item, i) => {
@@ -1260,10 +1265,9 @@ const moreAbout = hasRoles ? roles![0].title : (moreLabel ?? "this");
         const scale = 1 - (1 - SIDE_SCALE) * Math.min(1, distance);
         item.style.translate = `0 ${(d * step).toFixed(2)}px`;
         item.style.scale = scale.toFixed(4);
-        item.style.opacity = (
-          DIM_OPACITY +
-          (1 - DIM_OPACITY) * near
-        ).toFixed(3);
+        item.style.opacity = (DIM_OPACITY + (1 - DIM_OPACITY) * near).toFixed(
+          3,
+        );
         item.dataset.state = distance < 0.5 ? "active" : "";
       });
     };
@@ -1783,6 +1787,16 @@ const moreAbout = hasRoles ? roles![0].title : (moreLabel ?? "this");
       justify-content: end;
       margin-top: auto;
       view-transition-name: hero-foot;
+      /* The gallery behind the line can still be dragged through it */
+      &:has(> .hero-home_note) {
+        pointer-events: none;
+        & > a {
+          pointer-events: auto;
+        }
+      }
+    }
+    .hero-home_note {
+      margin: 0 auto 0 0;
     }
     .hero-home_links {
       display: flex;

@@ -6,7 +6,7 @@ import { roles } from "@/data/roles";
 import FeedMobile from "@/components/section/FeedMobile.astro";
 import { cv } from "@/data/cv";
 import { videos } from "@/data/videos";
-import { projects } from "@/data/projects";
+import { projects, projectsNote } from "@/data/projects";
 import aboutCover from "@/assets/images/about-cover.jpg";
 ---
 
@@ -43,6 +43,7 @@ import aboutCover from "@/assets/images/about-cover.jpg";
     cv={cv}
     videos={videos}
     projects={projects}
+    projectsNote={projectsNote}
     start="roles"
   />
 </Layout>

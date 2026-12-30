@@ -21,6 +21,9 @@ export type Project = {
   video?: string;
 };
 
+/** Quiet line on the Playground, so visitors know what the projects are. Shared by the desktop page and the mobile feed. */
+export const projectsNote = "Concepts and family projects";
+
 /** Playground projects. The gallery repeats them to fill the grid; copies of a card never touch, and projects listed one after another are kept apart where the card shapes allow. The order shapes the layout: this one keeps the look-alikes, Ski Patagonia and Dante Ginaca, and Lola Rod and Real, sereno y delicioso, more than a card apart. */
 export const projects: Project[] = [
   {

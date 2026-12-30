@@ -49,6 +49,8 @@ interface Props extends HTMLAttributes<"section"> {
   videos?: Video[];
   /** Projects in the playground, the last panel. Scrolling past it returns to the roles. */
   projects?: Project[];
+  /** Small line over the bottom of the playground, such as `Concepts and family projects`. */
+  projectsNote?: string;
   /** Panel the feed opens on, so each page's address lands on its own part. */
   start?: Section;
 }
@@ -64,6 +66,7 @@ const {
   cv = [],
   videos = [],
   projects = [],
+  projectsNote,
   start = "roles",
   class: className,
   ...rest
@@ -212,6 +215,9 @@ const current = roles?.[0]?.title;
           data-label="Playground"
         >
           <PlaygroundDome projects={projects} />
+          {projectsNote && (
+            <p class="feed-mobile_note text-style-small">{projectsNote}</p>
+          )}
         </div>
       )}
     </div>
@@ -419,6 +425,27 @@ const current = roles?.[0]?.title;
       pointer-events: none;
     }
 
+    /* Just over the tab, where the arrow sits elsewhere. Its own shade keeps it
+       apart from the cards passing under it. */
+    .feed-mobile_note {
+      position: absolute;
+      z-index: 1;
+      inset: auto 0 0;
+      margin: 0;
+      padding-block: var(--space-8)
+        calc(1lh + var(--space-2) * 2 + var(--space-3));
+      background-image: linear-gradient(
+        to top,
+        var(--background) 35%,
+        color-mix(in srgb, var(--background) 80%, transparent) 60%,
+        transparent
+      );
+      line-height: var(--line-height-compact);
+      text-align: center;
+      color: color-mix(in lab, currentcolor 80%, transparent);
+      pointer-events: none;
+    }
+
     /* A tab in the page colour, cut into the bottom of the panels like the bar
        above them, with concave corners where it meets them. It stays put while
        the panels move under it. */
@@ -542,6 +569,10 @@ const current = roles?.[0]?.title;
       .feed-mobile_tab {
         font-size: var(--text-main);
         padding: var(--space-3) var(--space-5);
+      }
+      .feed-mobile_note {
+        font-size: var(--text-main);
+        padding-bottom: calc(1lh + var(--space-3) * 3);
       }
       .feed-mobile_dots {
         bottom: var(--space-3);
