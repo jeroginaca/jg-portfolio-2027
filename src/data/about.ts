@@ -2,7 +2,7 @@
 export const aboutHeading = "Hi there,\nyou can call me Jero";
 
 /** About intro copy. A blank line starts a new paragraph. */
-export const aboutText = `I'm a 30-year-old creative, ready to rock and change the world 🔥
+export const aboutText = `I'm a 30-year-old Argentinian living in Barcelona.
 
 Over the years I've been a drummer, music producer, sound engineer, filmmaker, motion designer and, finally, a web developer.
 
@@ -13,7 +13,7 @@ Today I build websites as systems, with templates, components and AI workflows, 
 These are crazy times, and you have to be ready for anything. If you want to build something that won't be outdated tomorrow, I'm the person to team up with.`;
 
 /** Shorter intro for the mobile feed, where it sits over the portrait. A blank line starts a new paragraph. */
-export const aboutTextShort = `I'm a 30-year-old creative, ready to rock and change the world 🔥
+export const aboutTextShort = `I'm a 30-year-old Argentinian living in Barcelona.
 
 Drummer, music producer, sound engineer, filmmaker, motion designer and, finally, web developer. Today I build websites as systems, so teams move fast and the result still feels made by a human. And when nobody knows how to do something yet, I figure it out.
 

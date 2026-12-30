@@ -179,14 +179,23 @@ const current = roles?.[0]?.title;
             data-carousel
           >
             {videos.map((video) => (
-              <div class="feed-mobile_slide">
+              <div
+                class="feed-mobile_slide"
+                style={video.position && `--_position: ${video.position}`}
+              >
+                {/* The still sits under the video, which shows only once it
+                    draws frames, so starting never blinks */}
+                <img
+                  class="feed-mobile_still"
+                  data-src={video.poster}
+                  alt=""
+                  decoding="async"
+                />
                 <video
                   class="feed-mobile_video"
                   src={video.src}
-                  data-poster={video.poster}
                   aria-label={video.alt}
                   preload="none"
-                  style={video.position && `--_position: ${video.position}`}
                   muted
                   loop
                   playsinline
@@ -393,6 +402,7 @@ const current = roles?.[0]?.title;
         display: none;
       }
     }
+    .feed-mobile_still,
     .feed-mobile_video {
       position: absolute;
       inset: 0;
@@ -400,6 +410,13 @@ const current = roles?.[0]?.title;
       height: 100%;
       object-fit: cover;
       object-position: var(--_position, 50% 50%);
+    }
+    .feed-mobile_video {
+      opacity: 0;
+      transition: opacity var(--hover-duration) var(--hover-ease);
+      &.is-playing {
+        opacity: 1;
+      }
     }
 
     /* Playground */
@@ -681,6 +698,16 @@ const current = roles?.[0]?.title;
       };
 
       /* Videos: only the slide in view plays, and only while its panel is current */
+      // A video shows over its still once a frame is really on screen.
+      videos.forEach((video) => {
+        const show = () => video.classList.add("is-playing");
+        video.addEventListener("playing", () => {
+          // Older browsers without frame callbacks wait for time to move.
+          if (typeof video.requestVideoFrameCallback === "function")
+            video.requestVideoFrameCallback(show);
+          else video.addEventListener("timeupdate", show, { once: true });
+        });
+      });
       const playClips = () => {
         const near =
           current &&
@@ -691,9 +718,10 @@ const current = roles?.[0]?.title;
         videos.forEach((video, other) => {
           // Stills wait for the panel before this one, so they don't load
           // with the page.
-          if (near && video.dataset.poster) {
-            video.poster = video.dataset.poster;
-            delete video.dataset.poster;
+          const still = video.previousElementSibling as HTMLImageElement | null;
+          if (near && still?.dataset.src) {
+            still.src = still.dataset.src;
+            delete still.dataset.src;
           }
           // The video in view and its neighbours load, so none slides in blank.
           if (near && Math.abs(other - index) <= 1) video.preload = "auto";

@@ -439,6 +439,9 @@ const id = `playground-dome-${Math.random().toString(36).slice(2, 8)}`;
   const MOMENTUM_STOP = 0.01; // px/ms below which the glide stops
   const RELEASE_WINDOW = 80; // ms of pointer movement used for release velocity
   const DRAG_THRESHOLD = 6; // px before a press becomes a drag
+  // Edges: the grid travels this many screens from the start in each direction
+  const REACH = 1.5;
+  const STRETCH = 0.3; // share of a drag that moves the grid past an edge
   const SEGMENTS_X = 24; // each card is subdivided so it can bend
   const SEGMENTS_Y = 16;
   const MAX_DPR = 2;
@@ -1087,9 +1090,38 @@ const id = `playground-dome-${Math.random().toString(36).slice(2, 8)}`;
       wake();
     });
 
-    const moveBy = (dx: number, dy: number) => {
-      target.x += dx;
-      target.y += dy;
+    /* Edges: the grid stops REACH screens out in each direction. A drag
+       stretches past the edge and springs back on release; the wheel and
+       the glide stop at it. */
+    const limit = (axis: "x" | "y") => REACH * (axis === "x" ? width : height);
+    const moveAxis = (axis: "x" | "y", d: number, stretch: boolean) => {
+      const max = limit(axis);
+      const next = target[axis] + d;
+      if (Math.abs(next) <= max) target[axis] = next;
+      else if (stretch) {
+        // Past the edge, only moving further out meets resistance.
+        const edge = Math.sign(next) * max;
+        if (Math.sign(d) !== Math.sign(next)) target[axis] = next;
+        else if (Math.abs(target[axis]) > max) target[axis] += d * STRETCH;
+        else target[axis] = edge + (next - edge) * STRETCH;
+      } else {
+        target[axis] = Math.sign(next) * max;
+        velocity[axis] = 0;
+      }
+    };
+    const moveBy = (dx: number, dy: number, stretch = false) => {
+      moveAxis("x", dx, stretch);
+      moveAxis("y", dy, stretch);
+    };
+    // Back inside the edges, eased by the follow.
+    const settleEdges = () => {
+      (["x", "y"] as const).forEach((axis) => {
+        const max = limit(axis);
+        if (Math.abs(target[axis]) > max) {
+          target[axis] = Math.sign(target[axis]) * max;
+          velocity[axis] = 0;
+        }
+      });
     };
 
     /* Wheel and trackpad: both axes of every event */
@@ -1148,7 +1180,7 @@ const id = `playground-dome-${Math.random().toString(36).slice(2, 8)}`;
         viewport.classList.add("is-dragging");
         viewport.setPointerCapture(event.pointerId);
       }
-      moveBy(event.clientX - lastX, event.clientY - lastY);
+      moveBy(event.clientX - lastX, event.clientY - lastY, true);
       lastX = event.clientX;
       lastY = event.clientY;
       history.push({
@@ -1183,6 +1215,7 @@ const id = `playground-dome-${Math.random().toString(36).slice(2, 8)}`;
         velocity.x = (lastSample.x - first.x) / span;
         velocity.y = (lastSample.y - first.y) / span;
       }
+      settleEdges();
       if (event.pointerType !== "mouse") restSpot();
       else if (!viewport.matches(":hover")) {
         spot.on = false;
