@@ -1,6 +1,8 @@
 export type CvEntry = {
   /** Bold first line, such as a role, project or school. */
   title: string;
+  /** Makes the title a link, such as a film on YouTube. Opens in a new tab. */
+  href?: string;
   /** Regular-weight line below the title, such as the company or course. */
   detail?: string;
   /** Dates and place, in the lighter text style. */
@@ -76,6 +78,7 @@ export const cv: CvSection[] = [
       },
       {
         title: "Manijas de la Nieve 2",
+        href: "https://www.youtube.com/watch?v=7rPTIul3WyM",
         meta: "Oct 2021 – Jul 2022",
         bullets: [
           "Director, editor, animation, illustration, sound and original music. Filmed in Real del Pehuenche, Mendoza.",
@@ -83,6 +86,7 @@ export const cv: CvSection[] = [
       },
       {
         title: "Manijas de la Nieve",
+        href: "https://www.youtube.com/watch?v=y1bVDOhbrrc",
         meta: "Jun 2020 – Jun 2021",
         bullets: [
           "Director, editor, animation, illustration and sound. A fully independent 37-minute film about the mountains of Villa La Angostura, Patagonia.",
@@ -90,6 +94,7 @@ export const cv: CvSection[] = [
       },
       {
         title: "Highline documentary “Caminando el Eclipse”",
+        href: "https://www.youtube.com/watch?v=1r_2PaWOJW8",
         meta: "Jan – Feb 2021",
         bullets: [
           "Director, editor and original music. A short film on highlining in Patagonia during the December 2020 solar eclipse.",
