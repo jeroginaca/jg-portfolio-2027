@@ -14,6 +14,8 @@ type NavItem = {
 type Role = {
   label: string;
   title: string;
+  /** Company under the title, such as `Affinity`. */
+  company?: string;
   start: string;
   end: string;
   /** Background image shown while this role is active. */
@@ -263,6 +265,11 @@ const moreAbout = hasRoles ? roles![0].title : (moreLabel ?? "this");
                         )}
                         <span class="hero-home_year">{role.end}</span>
                       </div>
+                      {role.company && (
+                        <p class="hero-home_company text-style-small">
+                          {role.company}
+                        </p>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -1871,7 +1878,7 @@ const moreAbout = hasRoles ? roles![0].title : (moreLabel ?? "this");
     .hero-home_roles {
       display: flex;
       flex-direction: column;
-      gap: var(--space-4);
+      gap: var(--space-5);
       width: 100%;
       max-width: 30.375rem;
       text-align: center;
@@ -1880,13 +1887,14 @@ const moreAbout = hasRoles ? roles![0].title : (moreLabel ?? "this");
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: var(--space-3);
+      gap: var(--space-1);
       opacity: 0.31;
       &[data-state="active"] {
         opacity: 1;
       }
     }
     .hero-home_label,
+    .hero-home_company,
     .hero-home_role-row {
       text-box: none;
       line-height: var(--line-height-compact);

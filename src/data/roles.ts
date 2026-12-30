@@ -56,9 +56,9 @@ export const roles: Role[] = [
     video: "/videos/affinity-website.mp4",
   },
   {
-    slug: "web-ui-designer",
+    slug: "web-ui-developer",
     label: "Previously worked as",
-    title: "Web UI Designer",
+    title: "Web UI Developer",
     start: "2023",
     end: "2026",
     image: roleWebUiDesigner,
