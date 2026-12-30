@@ -2005,23 +2005,23 @@ const moreAbout = hasRoles ? roles![0].title : (moreLabel ?? "this");
     ::view-transition-group(hero-media) {
       border-radius: var(--radius-small);
       overflow: clip;
-      animation-duration: var(--beat-2);
+      animation-duration: var(--beat);
       animation-timing-function: var(--ease-sweep);
     }
     ::view-transition-old(hero-media),
     ::view-transition-new(hero-media) {
       height: 100%;
       object-fit: cover;
-      animation-duration: var(--beat-2);
+      animation-duration: var(--beat);
     }
     ::view-transition-old(hero-wheel),
     ::view-transition-old(hero-foot) {
-      animation: hero-home-leave var(--beat) cubic-bezier(0.4, 0, 0.2, 1) both;
+      animation: hero-home-leave var(--beat-half) cubic-bezier(0.4, 0, 0.2, 1) both;
     }
     ::view-transition-new(hero-wheel),
     ::view-transition-new(hero-foot) {
-      animation: hero-home-arrive var(--beat-2) var(--ease-settle) var(--beat)
-        both;
+      animation: hero-home-arrive var(--beat) var(--ease-settle)
+        var(--beat-half) both;
     }
     @keyframes hero-home-leave {
       to {
