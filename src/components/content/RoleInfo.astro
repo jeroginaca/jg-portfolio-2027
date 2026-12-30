@@ -90,8 +90,7 @@ const words = title.split(" ");
 <style is:global>
   @layer components {
     .role-info_wrap {
-      --_ease: cubic-bezier(0.16, 1, 0.3, 1);
-      --_reveal-base: 350ms;
+      --_reveal-base: var(--beat);
       flex-grow: 1;
       display: flex;
       flex-direction: column;
@@ -187,21 +186,27 @@ const words = title.split(" ");
     @media (prefers-reduced-motion: no-preference) {
       .role-info_wrap {
         & :is(.role-info_back, .role-info_dates, .role-info_company > *) {
-          animation: role-info-rise 1000ms var(--_ease) both;
-          animation-delay: calc(var(--_reveal-base) + var(--_r, 0) * 70ms);
+          animation: role-info-rise var(--beat-2) var(--ease-settle) both;
+          animation-delay: calc(
+            var(--_reveal-base) + var(--_r, 0) * var(--beat-step)
+          );
         }
         & .role-info_point > * {
-          animation: role-info-rise 1000ms var(--_ease) both;
-          animation-delay: calc(var(--_reveal-base) + var(--_r, 0) * 70ms);
+          animation: role-info-rise var(--beat-2) var(--ease-settle) both;
+          animation-delay: calc(
+            var(--_reveal-base) + var(--_r, 0) * var(--beat-step)
+          );
         }
         & .role-info_word {
-          animation: role-info-mask 1200ms cubic-bezier(0.19, 1, 0.22, 1) both;
-          animation-delay: calc(var(--_reveal-base) + var(--_w, 0) * 80ms);
+          animation: role-info-mask var(--beat-2) var(--ease-settle) both;
+          animation-delay: calc(
+            var(--_reveal-base) + var(--_w, 0) * var(--beat-step)
+          );
         }
         & .role-info_point::before {
-          animation: role-info-draw 1400ms cubic-bezier(0.76, 0, 0.24, 1) both;
+          animation: role-info-draw var(--beat-3) var(--ease-sweep) both;
           animation-delay: calc(
-            var(--_reveal-base) + var(--_r, 0) * 70ms - 150ms
+            var(--_reveal-base) + (var(--_r, 0) - 2) * var(--beat-step)
           );
         }
       }

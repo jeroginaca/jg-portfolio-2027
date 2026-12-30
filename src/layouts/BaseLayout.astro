@@ -34,6 +34,17 @@ const {
 <!doctype html>
 <html lang="en" class:list={[theme !== "inherit" && `theme-${theme}`]}>
   <head>
+    {/* Page transitions. In the page itself rather than a stylesheet: a page shown before its styles are read would skip the transition. */}
+    <style is:inline>
+      @view-transition {
+        navigation: auto;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        @view-transition {
+          navigation: none;
+        }
+      }
+    </style>
     <BaseHead {...seo} schemaType={schemaType} />
     <slot name="head" />
   </head>

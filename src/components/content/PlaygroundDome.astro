@@ -163,7 +163,7 @@ const id = `playground-dome-${Math.random().toString(36).slice(2, 8)}`;
       --_gap: 1.5rem;
       /* stylelint-disable-next-line lumos/theme-color-not-swatch */
       --_void: var(--dark-1000);
-      --_fade-in: 400ms;
+      --_fade-in: var(--beat);
       /* Switch mode: in a light theme, the space behind the cards is grey */
       :where(.theme-light) & {
         --_void: var(--background-3);
@@ -409,6 +409,7 @@ const id = `playground-dome-${Math.random().toString(36).slice(2, 8)}`;
 </style>
 
 <script>
+  import { beat } from "@/utils/tempo";
   import type {
     Mesh as MeshType,
     ShaderMaterial as ShaderMaterialType,
@@ -424,12 +425,12 @@ const id = `playground-dome-${Math.random().toString(36).slice(2, 8)}`;
   const BALL_RADIUS = 0.8; // bump radius (Gaussian σ), in card widths
   const BALL_HEIGHT = 0.25; // bump height toward the viewer, in card widths
   const BALL_FOLLOW = 0.12; // glide toward the cursor per 60fps frame (light too)
-  const BALL_RISE = 130; // ms time constant: rises / sinks in about 0.4s
+  const BALL_RISE = beat() / 3; // ms time constant: rises / sinks in about a beat
   // Spotlight (centred on the ball)
   const DIM = 0.3; // how much image shows through the veil at the edge / at rest
   const SPOT_RADIUS = 0.4; // spotlight radius × panel width
   const SPOT_CORE = 0.1; // fraction of the radius at full brightness
-  const SPOT_FADE = 100; // ms time constant; light fades in/out in about 0.3s
+  const SPOT_FADE = beat() / 6; // ms time constant; light fades in/out in about half a beat
   // Motion: input moves a target offset; the grid follows it smoothly.
   const FOLLOW = 10; // per second: offset += (target − offset)·(1 − e^(−dt·10))
   const FOLLOW_SMOOTH = 25; // per second: a short second stage that keeps the
@@ -639,7 +640,7 @@ const id = `playground-dome-${Math.random().toString(36).slice(2, 8)}`;
       tint.to.set(value);
       tint.t = fade && !reduced.matches ? 0 : 1;
     };
-    const VOID_FADE = 200; // ms, matches --hover-duration
+    const VOID_FADE = beat() / 2; // ms, matches --hover-duration
     const camera = new PerspectiveCamera(50, 1, 1, 10000);
     const geometry = new PlaneGeometry(1, 1, SEGMENTS_X, SEGMENTS_Y);
     const raycaster = new Raycaster();

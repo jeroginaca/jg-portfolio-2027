@@ -85,10 +85,12 @@ const tiles = Array.from({ length: total }, (_, index) => images[index]);
 )}
 
 <script>
+  import { beat } from "@/utils/tempo";
+
   // Tiles unmask as they scroll into view; the first ones wait for the
   // page transition's morph to settle.
-  const FIRST_DELAY = 450; // ms
-  const STAGGER = 90; // ms between tiles revealed together
+  const FIRST_DELAY = beat(); // ms
+  const STAGGER = beat() / 6; // ms between tiles revealed together
 
   document
     .querySelectorAll<HTMLElement>(".role-media_wrap:not([data-video])")
@@ -117,7 +119,6 @@ const tiles = Array.from({ length: total }, (_, index) => images[index]);
 <style is:global>
   @layer components {
     .role-media_wrap {
-      --_ease: cubic-bezier(0.16, 1, 0.3, 1);
       position: relative;
       flex-grow: 1;
       min-height: 0;
@@ -205,7 +206,7 @@ const tiles = Array.from({ length: total }, (_, index) => images[index]);
     .role-media_image {
       position: absolute;
       inset: 0;
-      transition: transform 1200ms var(--_ease);
+      transition: transform var(--beat-2) var(--ease-settle);
       .role-media_tile:hover & {
         transform: scale(1.04);
       }
@@ -215,16 +216,15 @@ const tiles = Array.from({ length: total }, (_, index) => images[index]);
     }
     @media (prefers-reduced-motion: no-preference) {
       .role-media_frame {
-        transition: clip-path 1200ms cubic-bezier(0.76, 0, 0.24, 1)
-          var(--_delay, 0ms);
+        transition: clip-path var(--beat-3) var(--ease-sweep) var(--_delay, 0ms);
         .role-media_tile:not([data-in]) > & {
           clip-path: inset(100% 0 0 0 round var(--radius-small));
         }
       }
       .role-media_image {
         transition:
-          scale 1600ms var(--_ease) var(--_delay, 0ms),
-          transform 1200ms var(--_ease);
+          scale var(--beat-3) var(--ease-settle) var(--_delay, 0ms),
+          transform var(--beat-2) var(--ease-settle);
         .role-media_tile:not([data-in]) & {
           scale: 1.3;
         }

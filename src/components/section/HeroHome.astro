@@ -347,6 +347,8 @@ const moreAbout = hasRoles ? roles![0].title : (moreLabel ?? "this");
 )}
 
 <script>
+  import { beat } from "@/utils/tempo";
+
   const clocks = document.querySelectorAll<HTMLTimeElement>(".hero-home_clock");
   const tick = () => {
     clocks.forEach((clock) => {
@@ -408,7 +410,7 @@ const moreAbout = hasRoles ? roles![0].title : (moreLabel ?? "this");
     glowRadius: 120, // px
     glowDot: 1.25, // px, dot radius at the glow centre
     glowOpacity: 0.09, // lit dots go from text colour at this opacity to primary
-    glowFade: 400, // ms, linear fade in/out
+    glowFade: beat(), // ms, linear fade in/out
     glowUnder: 0.4, // opacity of the glow on the grid under the figure, seen where its dots are pushed aside
     follow: 0.15, // glow's cursor smoothing per 60fps frame
     // Cursor field on the figure's dots.
@@ -825,7 +827,7 @@ const moreAbout = hasRoles ? roles![0].title : (moreLabel ?? "this");
   const DOT_OPACITY = 0.09; // resting dots: text color at this opacity
   const GLOW_RADIUS = 120; // px
   const GLOW_LAG = 0.15; // lerp per 60fps frame
-  const GLOW_FADE = 400; // ms fade in/out
+  const GLOW_FADE = beat(); // ms fade in/out
 
   document.querySelectorAll<HTMLElement>(".hero-home_side").forEach((side) => {
     const canvas = side.querySelector<HTMLCanvasElement>(".hero-home_dots");
@@ -977,7 +979,7 @@ const moreAbout = hasRoles ? roles![0].title : (moreLabel ?? "this");
     matchMedia("(resolution: 1dppx)").addEventListener("change", resize);
   });
 
-  const DURATION = 950;
+  const DURATION = beat() * 2;
   const EXPO = 8;
   const BEND_STRENGTH = 0.42;
   const BEND_VELOCITY = 3;
@@ -1493,7 +1495,7 @@ const moreAbout = hasRoles ? roles![0].title : (moreLabel ?? "this");
     // A click anywhere on the panel opens the active role's page; the top
     // bar and "See more" keep their own links. Clicking the other role turns
     // the wheel to it first, so the page transition starts from its photo.
-    const TURN_DELAY = 520; // ms
+    const TURN_DELAY = beat(); // ms
     const pages = slides.map((slide) => slide.dataset.page);
     const activeIndex = () =>
       Math.round(((current % count) + count) % count) % count;
@@ -1656,7 +1658,7 @@ const moreAbout = hasRoles ? roles![0].title : (moreLabel ?? "this");
       --_dance-dot: color-mix(in srgb, var(--text) 9%, transparent);
       & .hero-home_dots {
         opacity: 0;
-        transition: opacity 400ms var(--hover-ease);
+        transition: opacity var(--beat) var(--hover-ease);
         &.is-ready {
           opacity: 1;
         }
@@ -1816,9 +1818,9 @@ const moreAbout = hasRoles ? roles![0].title : (moreLabel ?? "this");
     }
     /* Letter roll */
     .hero-home_roll {
-      --_roll-duration: 900ms;
-      --_roll-ease: cubic-bezier(0.16, 1, 0.3, 1);
-      --_roll-stagger: 15ms;
+      --_roll-duration: var(--beat-2);
+      --_roll-ease: var(--ease-settle);
+      --_roll-stagger: calc(var(--beat-step) / 5);
       --_roll-delay: 0ms;
       position: relative;
     }
@@ -2003,22 +2005,23 @@ const moreAbout = hasRoles ? roles![0].title : (moreLabel ?? "this");
     ::view-transition-group(hero-media) {
       border-radius: var(--radius-small);
       overflow: clip;
-      animation-duration: 1100ms;
-      animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+      animation-duration: var(--beat-2);
+      animation-timing-function: var(--ease-sweep);
     }
     ::view-transition-old(hero-media),
     ::view-transition-new(hero-media) {
       height: 100%;
       object-fit: cover;
-      animation-duration: 1100ms;
+      animation-duration: var(--beat-2);
     }
     ::view-transition-old(hero-wheel),
     ::view-transition-old(hero-foot) {
-      animation: hero-home-leave 450ms cubic-bezier(0.4, 0, 0.2, 1) both;
+      animation: hero-home-leave var(--beat) cubic-bezier(0.4, 0, 0.2, 1) both;
     }
     ::view-transition-new(hero-wheel),
     ::view-transition-new(hero-foot) {
-      animation: hero-home-arrive 900ms cubic-bezier(0.16, 1, 0.3, 1) 550ms both;
+      animation: hero-home-arrive var(--beat-2) var(--ease-settle) var(--beat)
+        both;
     }
     @keyframes hero-home-leave {
       to {
@@ -2033,15 +2036,6 @@ const moreAbout = hasRoles ? roles![0].title : (moreLabel ?? "this");
         translate: 0 1rem;
         filter: blur(0.375rem);
       }
-    }
-  }
-
-  @view-transition {
-    navigation: auto;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    @view-transition {
-      navigation: none;
     }
   }
 </style>

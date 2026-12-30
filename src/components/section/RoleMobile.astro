@@ -133,7 +133,6 @@ const {
 <style is:global>
   @layer components {
     .role-mobile_wrap {
-      --_ease: cubic-bezier(0.16, 1, 0.3, 1);
       min-height: 100svh;
       display: flex;
       flex-direction: column;
@@ -250,8 +249,10 @@ const {
 
     @media (prefers-reduced-motion: no-preference) {
       .role-mobile_card [style*="--_r"] {
-        animation: role-mobile-rise 1000ms var(--_ease) both;
-        animation-delay: calc(250ms + var(--_r, 0) * 70ms);
+        animation: role-mobile-rise var(--beat-2) var(--ease-settle) both;
+        animation-delay: calc(
+          var(--beat-half) + var(--_r, 0) * var(--beat-step)
+        );
       }
     }
     @keyframes role-mobile-rise {

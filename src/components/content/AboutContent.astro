@@ -412,8 +412,8 @@ const paragraphs = text?.split(/\n\s*\n/).filter(Boolean) ?? [];
     @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
       [data-reveal] {
         transition:
-          opacity 700ms var(--hover-ease),
-          translate 700ms var(--hover-ease);
+          opacity var(--beat-2) var(--ease-settle),
+          translate var(--beat-2) var(--ease-settle);
         &:not(.is-visible) {
           opacity: 0;
           translate: 0 var(--space-4);
@@ -766,9 +766,9 @@ const paragraphs = text?.split(/\n\s*\n/).filter(Boolean) ?? [];
     @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
       .about-content_rise {
         transition:
-          opacity 800ms cubic-bezier(0.16, 1, 0.3, 1),
-          translate 800ms cubic-bezier(0.16, 1, 0.3, 1);
-        transition-delay: calc(var(--_i, 0) * 90ms);
+          opacity var(--beat-2) var(--ease-settle),
+          translate var(--beat-2) var(--ease-settle);
+        transition-delay: calc(var(--_i, 0) * var(--beat-step));
         .about-content_slide:not(.is-visible) & {
           opacity: 0;
           translate: 0 var(--space-4);

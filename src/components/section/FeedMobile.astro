@@ -523,7 +523,7 @@ const current = roles?.[0]?.title;
         height: 100%;
         /* A slow breath: brightens as it sinks, then eases back */
         @media (prefers-reduced-motion: no-preference) {
-          animation: feed-mobile-breathe 1.4s cubic-bezier(0.45, 0, 0.55, 1)
+          animation: feed-mobile-breathe var(--beat-3) cubic-bezier(0.45, 0, 0.55, 1)
             infinite alternate;
         }
       }

@@ -202,8 +202,8 @@ const words = name.split(" ");
        type lifts away and the curtains roll back up. */
     .mobile-bar_menu {
       --_m: 1;
-      --_ease-curtain: cubic-bezier(0.76, 0, 0.24, 1);
-      --_ease-in: cubic-bezier(0.16, 1, 0.3, 1);
+      /* Orange and dark curtain, this far apart */
+      --_gap: calc(var(--beat-half) / 2);
       --_ease-out: cubic-bezier(0.7, 0, 0.84, 0);
       /* Full screen, edge to edge */
       position: fixed;
@@ -243,19 +243,19 @@ const words = name.split(" ");
       z-index: -1;
       background-color: var(--background);
       clip-path: inset(0 0 100% 0);
-      transition: clip-path calc(800ms * var(--_m)) var(--_ease-curtain)
-        calc(380ms * var(--_m));
+      transition: clip-path calc(var(--beat) * 1.5 * var(--_m))
+        var(--ease-sweep) calc(var(--beat) * var(--_m));
       &.is-front {
         /* stylelint-disable-next-line lumos/theme-color-not-swatch */
         background-color: var(--primary-500);
-        transition-delay: calc(260ms * var(--_m));
+        transition-delay: calc((var(--beat) - var(--_gap)) * var(--_m));
       }
       .mobile-bar_menu.is-open & {
         clip-path: inset(0);
-        transition: clip-path calc(1000ms * var(--_m)) var(--_ease-curtain);
+        transition: clip-path calc(var(--beat-2) * var(--_m)) var(--ease-sweep);
       }
       .mobile-bar_menu.is-open &.is-front {
-        transition-delay: calc(110ms * var(--_m));
+        transition-delay: calc(var(--_gap) * var(--_m));
       }
     }
 
@@ -273,13 +273,13 @@ const words = name.split(" ");
       translate: 0 110%;
       .mobile-bar_menu.is-open & {
         translate: 0 0;
-        transition: translate calc(1100ms * var(--_m)) var(--_ease-in)
-          calc((480ms + var(--_i, 0) * 70ms) * var(--_m));
+        transition: translate calc(var(--beat-2) * var(--_m)) var(--ease-settle)
+          calc((var(--beat) + var(--_i, 0) * var(--beat-step)) * var(--_m));
       }
       .mobile-bar_menu.is-closing & {
         translate: 0 -110%;
-        transition: translate calc(480ms * var(--_m)) var(--_ease-out)
-          calc(var(--_i, 0) * 25ms * var(--_m));
+        transition: translate calc(var(--beat) * var(--_m)) var(--_ease-out)
+          calc(var(--_i, 0) * var(--beat-step) / 3 * var(--_m));
       }
     }
 
@@ -318,17 +318,19 @@ const words = name.split(" ");
         background-color: currentcolor;
         rotate: 45deg;
         scale: 0 1;
-        transition: scale calc(400ms * var(--_m)) var(--_ease-out);
+        transition: scale calc(var(--beat) * var(--_m)) var(--_ease-out);
         &:last-child {
           rotate: -45deg;
         }
         .mobile-bar_menu.is-open & {
           scale: 1 1;
-          transition: scale calc(900ms * var(--_m)) var(--_ease-in)
-            calc(700ms * var(--_m));
+          transition: scale calc(var(--beat-2) * var(--_m)) var(--ease-settle)
+            calc(var(--beat) * 1.5 * var(--_m));
         }
         .mobile-bar_menu.is-open &:last-child {
-          transition-delay: calc(800ms * var(--_m));
+          transition-delay: calc(
+            (var(--beat) * 1.5 + var(--beat-step)) * var(--_m)
+          );
         }
       }
     }
@@ -352,13 +354,15 @@ const words = name.split(" ");
           background-color: color-mix(in lab, currentcolor 50%, transparent);
           scale: 0 1;
           transform-origin: right;
-          transition: scale calc(450ms * var(--_m)) var(--_ease-out);
+          transition: scale calc(var(--beat) * var(--_m)) var(--_ease-out);
         }
         .mobile-bar_menu.is-open &::after {
           scale: 1 1;
           transform-origin: left;
-          transition: scale calc(1200ms * var(--_m)) var(--_ease-in)
-            calc((560ms + var(--_i, 0) * 70ms) * var(--_m));
+          transition: scale calc(var(--beat-2) * var(--_m)) var(--ease-settle)
+            calc(
+              (var(--beat) + (var(--_i, 0) + 1) * var(--beat-step)) * var(--_m)
+            );
         }
       }
     }
@@ -378,8 +382,10 @@ const words = name.split(" ");
 </style>
 
 <script>
+  import { beat } from "@/utils/tempo";
+
   /* Longest closing step: the curtains finish rolling up */
-  const CLOSE_MS = 1180;
+  const CLOSE_MS = beat() * 2.5;
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   document.querySelectorAll<HTMLElement>(".mobile-bar_wrap").forEach((wrap) => {

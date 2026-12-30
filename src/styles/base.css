@@ -44,8 +44,21 @@
   --focus-offset: 0.1827rem;
   --focus-offset-inner: calc(var(--focus-width) * -1);
 
+  /* Tempo: the dancer bounces at 63 BPM, so the site counts in double time.
+     Every duration is a share of one beat; change the tempo here only. */
+  --tempo: 126;
+  --beat: calc(60s / var(--tempo));
+  --beat-half: calc(var(--beat) / 2);
+  --beat-2: calc(var(--beat) * 2);
+  --beat-3: calc(var(--beat) * 3);
+  --beat-step: calc(var(--beat) / 6);
+
+  /* Curves: settle for things arriving, sweep for panels crossing the screen */
+  --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-sweep: cubic-bezier(0.76, 0, 0.24, 1);
+
   /* Hover motion */
-  --hover-duration: 200ms;
+  --hover-duration: var(--beat-half);
   --hover-ease: ease;
 
   /* Opening motion */
