@@ -53,11 +53,11 @@ export const cv: CvSection[] = [
       {
         title: "Web UI Developer",
         detail: "Globant",
-        meta: "Jan 2023 – Mar 2026 · Barcelona, remote",
+        meta: "Feb 2023 – Mar 2026 · Barcelona, remote",
         bullets: [
-          "Built web interfaces for client projects with Shopify, WordPress and Next.js.",
-          "Automated email campaigns and built HTML email templates.",
-          "Created animated display banners for web campaigns.",
+          "Built the HTML emails for the daily campaigns of McDonald's Spain, my main client.",
+          "Built web interfaces for other client projects with Shopify, WordPress and Next.js.",
+          "Automated email campaigns and created animated display banners.",
         ],
       },
       {
@@ -110,7 +110,7 @@ export const cv: CvSection[] = [
       {
         title: "Flux Academy",
         detail: "Web Design with Figma and Webflow",
-        meta: "Nov – Dec 2025",
+        meta: "2024 – Jun 2026",
       },
       {
         title: "4Geeks Academy España",
@@ -147,7 +147,7 @@ export const cv: CvSection[] = [
         href: "https://www.linkedin.com/in/jeronimoginaca",
         external: true,
       },
-      { label: "Download CV (PDF)", href: "/cv.pdf", download: true },
+      { label: "Download CV (PDF)", href: "/JeronimoGinaca_CV.pdf", download: true },
     ],
   },
 ];

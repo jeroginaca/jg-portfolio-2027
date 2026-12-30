@@ -4,7 +4,7 @@ export const SITE_NAME = "Jerónimo Ginaca";
 export const SITE_DESCRIPTION =
   "Jerónimo Ginaca (Jero), a Barcelona-based web and AI ops engineer. Websites, automation and AI workflows across the whole web ecosystem, from strategy to build.";
 /** Canonical origin. Resolves canonical URLs, social images, and the sitemap. */
-export const SITE_URL = "https://jg-portfolio-2027.vercel.app";
+export const SITE_URL = "https://www.jeronimoginaca.com";
 /** BCP 47 locale tag used to format dates and numbers. */
 export const SITE_LOCALE = "en-US";
 /** Routes excluded from search and the sitemap. Surrounding slashes are ignored. */
