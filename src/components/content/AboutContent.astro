@@ -429,7 +429,7 @@ const paragraphs = text?.split(/\n\s*\n/).filter(Boolean) ?? [];
       gap: var(--space-4);
       padding: var(--space-3);
       /* Clears the feed's fixed tab and the pagination */
-      padding-bottom: calc(var(--space-3) * 2 + 1rem);
+      padding-bottom: calc(var(--space-3) * 2 + 2.25rem);
       overflow-y: auto;
       scrollbar-width: none;
       scroll-snap-align: start;
@@ -444,7 +444,7 @@ const paragraphs = text?.split(/\n\s*\n/).filter(Boolean) ?? [];
       }
       /* Room between the last rule and the feed's tab */
       .about-content_slide:not(.about-content_cover):has(> &) {
-        padding-bottom: calc(var(--space-3) * 2 + 1rem + var(--space-4));
+        padding-bottom: calc(var(--space-3) * 2 + 2.25rem + var(--space-4));
       }
       line-height: var(--line-height-tight);
       letter-spacing: var(--letter-spacing-tight);
