@@ -322,14 +322,16 @@ const moreAbout = hasRoles ? roles![0].title : (moreLabel ?? "this");
         } catch {}
         if (!wrap || !dark) return;
         wrap.setAttribute("data-mode", "dark");
-        if (button) {
-          button.setAttribute("aria-pressed", "true");
-          button.closest(".hero-home_side")?.classList.add("theme-dark");
-        }
+        button?.setAttribute("aria-pressed", "true");
+        wrap.querySelector(".hero-home_side")?.classList.add("theme-dark");
         // The playground panel turns light; a flowing page like About turns dark.
-        wrap
-          .querySelector('.hero-home_main[data-layout="content"]')
-          ?.classList.replace("theme-dark", "theme-light");
+        // Without the switch the panel holds media, such as a role page's video,
+        // and stays dark so its white text reads.
+        if (button) {
+          wrap
+            .querySelector('.hero-home_main[data-layout="content"]')
+            ?.classList.replace("theme-dark", "theme-light");
+        }
         wrap
           .querySelector('.hero-home_main[data-layout="flow"]')
           ?.classList.replace("theme-light", "theme-dark");
@@ -1912,7 +1914,8 @@ const moreAbout = hasRoles ? roles![0].title : (moreLabel ?? "this");
       display: grid;
       row-gap: var(--space-5);
       width: 100%;
-      max-width: 30.375rem;
+      /* Fits the longest title with a date column of equal width on each side */
+      max-width: 32.5rem;
       text-align: center;
     }
     .hero-home_role {
@@ -1954,8 +1957,13 @@ const moreAbout = hasRoles ? roles![0].title : (moreLabel ?? "this");
       }
     }
 
+    /* Equal columns either side, so the title stays centred whatever the dates */
     .hero-home_role-row .hero-home_year {
-      flex: none;
+      flex: 1 0 0;
+      text-align: start;
+      &:last-child {
+        text-align: end;
+      }
       font-size: 0.75rem;
       letter-spacing: 0.03em;
     }

@@ -122,18 +122,27 @@ const tiles = Array.from({ length: total }, (_, index) => images[index]);
       flex-grow: 1;
       min-height: 0;
       background-color: var(--_tint, var(--background));
-      /* Short shade so the top bar reads over any footage */
+      /* Short shades so the top bar and "See more" read over any footage */
+      &[data-video]::before,
       &[data-video]::after {
         content: "";
         position: absolute;
-        inset: 0 0 auto;
+        z-index: 1;
         height: calc(var(--space-8) * 3);
         background-image: linear-gradient(
-          to bottom,
+          var(--_to),
           color-mix(in srgb, var(--background) 75%, transparent),
           transparent
         );
         pointer-events: none;
+      }
+      &[data-video]::before {
+        --_to: to bottom;
+        inset: 0 0 auto;
+      }
+      &[data-video]::after {
+        --_to: to top;
+        inset: auto 0 0;
       }
     }
     .role-media_scroll {
