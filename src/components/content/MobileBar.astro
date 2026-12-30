@@ -39,6 +39,23 @@ const words = name.split(" ");
       <a class="mobile-bar_name text-style-h4" href="/" data-section="roles">
         {name}
       </a>
+      {/* Upright tablets have room for the links, so they replace the menu */}
+      <nav class="mobile-bar_nav" aria-label="Main">
+        <ul class="mobile-bar_nav-list" role="list">
+          {links.map((link) => (
+            <li>
+              <a
+                class="mobile-bar_nav-link text-style-main"
+                href={link.href}
+                data-section={link.section}
+                aria-current={link.section === current ? "page" : undefined}
+              >
+                {link.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
       <button
         class="mobile-bar_toggle"
         type="button"
@@ -137,6 +154,35 @@ const words = name.split(" ");
       background: none;
       color: inherit;
       cursor: pointer;
+    }
+    .mobile-bar_nav {
+      display: none;
+    }
+    .mobile-bar_nav-list {
+      display: flex;
+      gap: var(--space-5);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .mobile-bar_nav-link {
+      display: block;
+      padding-block: var(--space-2);
+      line-height: var(--line-height-compact);
+      color: color-mix(in lab, currentcolor 50%, transparent);
+      transition: color var(--hover-duration) var(--hover-ease);
+      &[aria-current="page"] {
+        color: var(--text);
+      }
+    }
+    /* Upright tablets */
+    @media (44rem <= width < 64rem) and (height >= 40rem) {
+      .mobile-bar_nav {
+        display: block;
+      }
+      .mobile-bar_toggle {
+        display: none;
+      }
     }
     .mobile-bar_lines {
       display: flex;

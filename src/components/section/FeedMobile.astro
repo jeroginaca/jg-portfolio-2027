@@ -443,7 +443,8 @@ const current = roles?.[0]?.title;
         content: "";
         position: absolute;
         bottom: 0;
-        width: var(--_corner);
+        /* Tucked 1px under the tab, so no hairline shows where they meet */
+        width: calc(var(--_corner) + 1px);
         height: var(--_corner);
         background-image: radial-gradient(
           circle at 0 0,
@@ -452,10 +453,10 @@ const current = roles?.[0]?.title;
         );
       }
       &::before {
-        right: 100%;
+        right: calc(100% - 1px);
       }
       &::after {
-        left: 100%;
+        left: calc(100% - 1px);
         background-image: radial-gradient(
           circle at 100% 0,
           transparent calc(var(--_corner) - 0.5px),
@@ -535,6 +536,18 @@ const current = roles?.[0]?.title;
         opacity: 1;
       }
     }
+
+    /* Upright tablets: the same feed, with a larger tab and dots */
+    @media (44rem <= width < 64rem) and (height >= 40rem) {
+      .feed-mobile_tab {
+        font-size: var(--text-main);
+        padding: var(--space-3) var(--space-5);
+      }
+      .feed-mobile_dots {
+        bottom: var(--space-3);
+        gap: var(--space-2);
+      }
+    }
   }
 </style>
 
@@ -584,7 +597,9 @@ const current = roles?.[0]?.title;
       /* Current panel: plays its video, marks its menu link */
       let current: HTMLElement | null = null;
       const links = [
-        ...menu.querySelectorAll<HTMLAnchorElement>("[data-section]"),
+        ...wrap.querySelectorAll<HTMLAnchorElement>(
+          ".mobile-bar_menu [data-section], .mobile-bar_nav [data-section]",
+        ),
       ];
       const tab = wrap.querySelector<HTMLButtonElement>(".feed-mobile_tab");
       const tabLabel = tab?.querySelector<HTMLElement>(".feed-mobile_tab-label");

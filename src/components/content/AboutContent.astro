@@ -661,6 +661,59 @@ const paragraphs = text?.split(/\n\s*\n/).filter(Boolean) ?? [];
       }
     }
 
+    /* Upright tablets: larger type, and dates in a column beside each entry */
+    @media (44rem <= width < 64rem) and (height >= 40rem) {
+      .about-content_slide {
+        padding: var(--space-6);
+        padding-bottom: 7rem;
+      }
+      .about-content_slide > .about-content_headline,
+      .about-content_slide.is-flow > .about-content_headline,
+      .about-content_kicker {
+        font-size: var(--h2);
+      }
+      .about-content_slide:not(.about-content_cover) > .about-content_headline {
+        margin-top: 0;
+      }
+      .about-content_slide:not(.about-content_cover):has(> .about-content_headline) {
+        padding-bottom: 7rem;
+      }
+      .about-content_slide.is-flow {
+        gap: var(--space-5);
+      }
+      .about-content_kicker {
+        margin-bottom: var(--space-4);
+      }
+      .about-content_wrap.slides {
+        & .about-content_lede {
+          max-width: 46ch;
+          font-size: 1.125rem;
+        }
+        & .about-content_item {
+          display: grid;
+          grid-template-columns: 11rem minmax(0, 1fr);
+          column-gap: var(--space-5);
+          & > :not(.about-content_when) {
+            grid-column: 2;
+          }
+        }
+        & .about-content_when,
+        & .about-content_where {
+          font-size: 1rem;
+        }
+        & .about-content_what {
+          font-size: var(--h5);
+        }
+        & .about-content_note {
+          font-size: 1.0625rem;
+        }
+        & .about-content_pager {
+          bottom: var(--space-3);
+          gap: var(--space-2);
+        }
+      }
+    }
+
     /* Each slide's parts rise in, one after another, the first time it shows */
     @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
       .about-content_rise {
