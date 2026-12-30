@@ -46,6 +46,10 @@ const {
       }
     </style>
     <BaseHead {...seo} schemaType={schemaType} />
+    {/* Vercel Web Analytics. Vercel serves this file only on the live site, once Analytics is on in the project. */}
+    {import.meta.env.PROD && (
+      <script is:inline defer src="/_vercel/insights/script.js" />
+    )}
     <slot name="head" />
   </head>
   <body>
