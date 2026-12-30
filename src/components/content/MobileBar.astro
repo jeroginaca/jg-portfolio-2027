@@ -1,7 +1,7 @@
 ---
 import type { HTMLAttributes } from "astro/types";
 
-type Section = "roles" | "about" | "playground";
+type Section = "roles" | "about" | "videos" | "playground";
 
 interface Props extends HTMLAttributes<"div"> {
   /** Set to `false` to omit the component. */
@@ -26,6 +26,8 @@ const {
 const links: { label: string; href: string; section: Section }[] = [
   { label: "Roles", href: "/", section: "roles" },
   { label: "About", href: "/about", section: "about" },
+  /* Videos live only in the mobile feed, so only this menu links to them */
+  { label: "Videos", href: "/about", section: "videos" },
   { label: "Playground", href: "/playground", section: "playground" },
 ];
 
